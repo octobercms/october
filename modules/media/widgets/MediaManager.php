@@ -414,10 +414,13 @@ class MediaManager extends WidgetBase
         $type = Input::get('type');
 
         // Auto rename is enabled, slug the value
-        if ($this->isAutoRenameEnabled()) {
-            $newName = $type === MediaLibraryItem::TYPE_FILE
-                ? $this->slugFileName(File::name($newName)).'.'.strtolower(File::extension($newName))
-                : $this->slugFileName($newName);
+        if ($type === MediaLibraryItem::TYPE_FILE) {
+            if ($this->isAutoRenameEnabled()) {
+                $newName = $this->slugFileName(File::name($newName)).'.'.strtolower(File::extension($newName));
+            }
+        }
+        elseif ($this->isFolderAutoRenameEnabled()) {
+            $newName = $this->slugFileName($newName);
         }
 
         if (!$this->validateFileName($newName)) {
@@ -428,6 +431,11 @@ class MediaManager extends WidgetBase
         $originalPath = MediaLibrary::validatePath($originalPath);
         $newPath = MediaLibrary::validatePath(dirname($originalPath).'/'.$newName);
         $library = MediaLibrary::instance();
+
+        // The name is unchanged, often because it slugs back to the current one
+        if ($newPath === $originalPath) {
+            return;
+        }
 
         // A name the library hides, such as ".jpg", would make the item vanish
         if (!$library->isVisible($newPath)) {
@@ -514,7 +522,7 @@ class MediaManager extends WidgetBase
         }
 
         // Auto rename is enabled, slug the value
-        if ($this->isAutoRenameEnabled()) {
+        if ($this->isFolderAutoRenameEnabled()) {
             $name = $this->slugFileName($name);
         }
 
@@ -1790,12 +1798,21 @@ class MediaManager extends WidgetBase
     }
 
     /**
-     * isAutoRenameEnabled checks if media item names should be slugged automatically.
+     * isAutoRenameEnabled checks if media file names should be slugged automatically.
      * @return bool
      */
     protected function isAutoRenameEnabled(): bool
     {
         return Config::get('media.auto_rename') === 'slug';
+    }
+
+    /**
+     * isFolderAutoRenameEnabled checks if media folder names should be slugged automatically.
+     * @return bool
+     */
+    protected function isFolderAutoRenameEnabled(): bool
+    {
+        return Config::get('media.auto_rename_folders') === 'slug';
     }
 
     /**

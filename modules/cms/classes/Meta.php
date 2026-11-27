@@ -43,7 +43,7 @@ class Meta extends CmsObject
         });
 
         $this->bindEvent('model.afterFetch', function () {
-            $this->setRawAttributes(array_merge($this->attributes, $this->parseContent()), true);
+            $this->setRawAttributes(array_merge($this->attributes, $this->parseContent() ?: []), true);
         });
     }
 

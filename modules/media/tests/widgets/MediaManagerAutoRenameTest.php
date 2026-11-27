@@ -41,7 +41,7 @@ class MediaManagerAutoRenameTest extends PluginTestCase
      */
     public function testCreateFolderSlugsName()
     {
-        Config::set('media.auto_rename', 'slug');
+        Config::set('media.auto_rename_folders', 'slug');
 
         $this->mergePostback(['name' => 'Dossier Photos 2026!', 'path' => '/']);
         $this->callHandler('onCreateFolder');
@@ -67,7 +67,7 @@ class MediaManagerAutoRenameTest extends PluginTestCase
      */
     public function testCreateFolderRejectsNameThatSlugsToEmpty()
     {
-        Config::set('media.auto_rename', 'slug');
+        Config::set('media.auto_rename_folders', 'slug');
 
         $this->mergePostback(['name' => '!!!', 'path' => '/']);
 
@@ -76,11 +76,60 @@ class MediaManagerAutoRenameTest extends PluginTestCase
     }
 
     /**
+     * testCreateFolderKeepsNameWhenOnlyFileAutoRenameEnabled ensures the file setting never slugs a new folder.
+     */
+    public function testCreateFolderKeepsNameWhenOnlyFileAutoRenameEnabled()
+    {
+        Config::set('media.auto_rename', 'slug');
+
+        $this->mergePostback(['name' => 'Dossier_Photos 2026', 'path' => '/']);
+        $this->callHandler('onCreateFolder');
+
+        $this->assertEquals(['Dossier_Photos 2026'], Storage::disk('media')->directories('/'));
+    }
+
+    /**
+     * testRenameFolderKeepsNameWhenOnlyFileAutoRenameEnabled ensures the file setting never slugs a renamed folder.
+     */
+    public function testRenameFolderKeepsNameWhenOnlyFileAutoRenameEnabled()
+    {
+        Config::set('media.auto_rename', 'slug');
+        Storage::disk('media')->put('123-test/photo.jpg', 'image');
+
+        $this->mergePostback([
+            'name' => '123_test',
+            'originalPath' => '/123-test',
+            'type' => MediaLibraryItem::TYPE_FOLDER,
+        ]);
+        $this->callHandler('onApplyName');
+
+        $this->assertEquals(['123_test/photo.jpg'], Storage::disk('media')->allFiles());
+    }
+
+    /**
+     * testRenameFileKeepsNameWhenOnlyFolderAutoRenameEnabled ensures the folder setting never slugs a file.
+     */
+    public function testRenameFileKeepsNameWhenOnlyFolderAutoRenameEnabled()
+    {
+        Config::set('media.auto_rename_folders', 'slug');
+        Storage::disk('media')->put('old-photo.jpg', 'image');
+
+        $this->mergePostback([
+            'name' => 'My Holiday Photo.jpg',
+            'originalPath' => '/old-photo.jpg',
+            'type' => MediaLibraryItem::TYPE_FILE,
+        ]);
+        $this->callHandler('onApplyName');
+
+        $this->assertEquals(['My Holiday Photo.jpg'], Storage::disk('media')->files('/'));
+    }
+
+    /**
      * testRenameFolderSlugsName ensures a renamed folder is slugged when auto rename is enabled.
      */
     public function testRenameFolderSlugsName()
     {
-        Config::set('media.auto_rename', 'slug');
+        Config::set('media.auto_rename_folders', 'slug');
         Storage::disk('media')->makeDirectory('old-folder');
 
         $this->mergePostback([
@@ -217,6 +266,80 @@ class MediaManagerAutoRenameTest extends PluginTestCase
         $this->callHandler('onApplyName');
 
         $this->assertEquals(['photo.jpg'], Storage::disk('media')->files('/'));
+    }
+
+    /**
+     * testRenameFolderToSluggedSameNameDoesNothing ensures a name that slugs back to the current one leaves the folder alone.
+     */
+    public function testRenameFolderToSluggedSameNameDoesNothing()
+    {
+        Config::set('media.auto_rename_folders', 'slug');
+        Storage::disk('media')->put('123-test/photo.jpg', 'image');
+
+        $renamed = false;
+        Event::listen('media.folder.rename', function () use (&$renamed) {
+            $renamed = true;
+        });
+
+        $this->mergePostback([
+            'name' => '123_test',
+            'originalPath' => '/123-test',
+            'type' => MediaLibraryItem::TYPE_FOLDER,
+        ]);
+        $this->callHandler('onApplyName');
+
+        $this->assertFalse($renamed);
+        $this->assertEquals(['123-test/photo.jpg'], Storage::disk('media')->allFiles());
+        $this->assertEquals('image', Storage::disk('media')->get('123-test/photo.jpg'));
+    }
+
+    /**
+     * testRenameFolderToSameNameDoesNothing ensures submitting the current name unchanged leaves the folder alone.
+     */
+    public function testRenameFolderToSameNameDoesNothing()
+    {
+        Config::set('media.auto_rename', null);
+        Storage::disk('media')->put('Photos/photo.jpg', 'image');
+
+        $renamed = false;
+        Event::listen('media.folder.rename', function () use (&$renamed) {
+            $renamed = true;
+        });
+
+        $this->mergePostback([
+            'name' => 'Photos',
+            'originalPath' => '/Photos',
+            'type' => MediaLibraryItem::TYPE_FOLDER,
+        ]);
+        $this->callHandler('onApplyName');
+
+        $this->assertFalse($renamed);
+        $this->assertEquals(['Photos/photo.jpg'], Storage::disk('media')->allFiles());
+    }
+
+    /**
+     * testRenameFileToSameNameDoesNothing ensures submitting the current name unchanged leaves the file alone.
+     */
+    public function testRenameFileToSameNameDoesNothing()
+    {
+        Config::set('media.auto_rename', 'slug');
+        Storage::disk('media')->put('my-photo.jpg', 'image');
+
+        $renamed = false;
+        Event::listen('media.file.rename', function () use (&$renamed) {
+            $renamed = true;
+        });
+
+        $this->mergePostback([
+            'name' => 'my_photo.JPG',
+            'originalPath' => '/my-photo.jpg',
+            'type' => MediaLibraryItem::TYPE_FILE,
+        ]);
+        $this->callHandler('onApplyName');
+
+        $this->assertFalse($renamed);
+        $this->assertEquals(['my-photo.jpg'], Storage::disk('media')->files('/'));
+        $this->assertEquals('image', Storage::disk('media')->get('my-photo.jpg'));
     }
 
     /**

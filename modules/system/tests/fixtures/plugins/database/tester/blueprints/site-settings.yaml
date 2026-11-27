@@ -1,0 +1,14 @@
+uuid: unittest-site-settings-4d9e2a61
+handle: UnitTest\SiteSettings
+type: global
+name: Site Settings
+multisite: true
+
+navigation:
+    icon: ph ph-gear
+    order: 114
+
+fields:
+    site_note:
+        label: Site Note
+        type: text

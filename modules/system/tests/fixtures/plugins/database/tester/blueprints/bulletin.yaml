@@ -1,0 +1,18 @@
+uuid: unittest-bulletin-6c1f9d3e
+handle: UnitTest\Bulletin
+type: entry
+name: Bulletin
+drafts: false
+multisite: sync
+
+navigation:
+    icon: ph ph-megaphone
+    order: 115
+
+fields:
+    is_enabled:
+        translatable: false
+
+    summary:
+        label: Summary
+        type: text

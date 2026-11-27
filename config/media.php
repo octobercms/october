@@ -30,6 +30,8 @@ return [
 
     'auto_rename' => env('MEDIA_AUTO_RENAME', null),
 
+    'auto_rename_folders' => env('MEDIA_AUTO_RENAME_FOLDERS', null),
+
    /*
     |--------------------------------------------------------------------------
     | Clean Vector Files

@@ -1,5 +1,6 @@
 <?php
 
+use System\Models\SiteDefinition;
 use Tailor\Models\EntryRecord;
 use Tailor\Controllers\Entries;
 use Tailor\Classes\BlueprintIndexer;
@@ -17,6 +18,13 @@ class EntriesTest extends PluginTestCase
      * @var bool useTransactions isolates each test with a database transaction
      */
     protected $useTransactions = true;
+
+    public function tearDown(): void
+    {
+        Site::resetCache();
+
+        parent::tearDown();
+    }
 
     /**
      * testFormExtendModelPreservesPostedContentGroup covers a regression where AJAX
@@ -280,6 +288,91 @@ class EntriesTest extends PluginTestCase
     }
 
     /**
+     * testStructureReorderIndexesOtherSites ensures reordering a synced structure updates the full slug of the other sites' records.
+     */
+    public function testStructureReorderIndexesOtherSites()
+    {
+        $otherSite = $this->makeSite('other');
+
+        $root = $this->makeChapter('Root');
+        $parent = $this->makeChapter('Parent');
+        $child = $this->makeChapter('Child');
+
+        $controller = $this->makeSectionController('UnitTest\Chapter', null, ['publish']);
+        $controller->makeLists();
+
+        $this->reorderChapterInto($controller, $child, $parent);
+
+        $this->assertEquals('parent/child', $child->findForSite($child->site_id)->fullslug);
+        $this->assertEquals('parent/child', $child->findForSite($otherSite->id)->fullslug);
+        $this->assertEquals($otherSite->id, $child->findForSite($otherSite->id)->site_id);
+
+        // Descendants follow the moved record in the other sites
+        $this->reorderChapterInto($controller, $parent, $root);
+
+        $this->assertEquals('root/parent', $parent->findForSite($otherSite->id)->fullslug);
+        $this->assertEquals('root/parent/child', $child->findForSite($otherSite->id)->fullslug);
+    }
+
+    /**
+     * testFormSaveMovesParentInOtherSites ensures changing the parent of a synced structure entry moves its copies in the other sites.
+     */
+    public function testFormSaveMovesParentInOtherSites()
+    {
+        $otherSite = $this->makeSite('other');
+
+        $first = $this->makeChapter('First');
+        $second = $this->makeChapter('Second');
+        $child = $this->makeChapter('Child');
+
+        // Saved in the site that holds the root records
+        $this->saveChapterParent($child, $first);
+
+        $otherChild = $child->findForSite($otherSite->id);
+        $this->assertEquals($first->findForSite($otherSite->id)->getKey(), $otherChild->parent_id);
+        $this->assertEquals(1, $otherChild->nest_depth);
+        $this->assertEquals('first/child', $otherChild->fullslug);
+
+        // Saved in the other site, where the parent has a different identifier
+        $this->saveChapterParent($otherChild, $second->findForSite($otherSite->id));
+
+        $child = $child->findForSite($child->site_id);
+        $this->assertEquals($second->getKey(), $child->parent_id);
+        $this->assertEquals('second/child', $child->fullslug);
+
+        // Moved back to the top level
+        $this->saveChapterParent($child, null);
+
+        $otherChild = $child->findForSite($otherSite->id);
+        $this->assertNull($otherChild->parent_id);
+        $this->assertEquals(0, $otherChild->nest_depth);
+        $this->assertEquals('child', $otherChild->fullslug);
+    }
+
+    /**
+     * testFormCreatePlacesParentInOtherSites ensures an entry created under a parent in a secondary site has its copies placed under the same parent.
+     */
+    public function testFormCreatePlacesParentInOtherSites()
+    {
+        $otherSite = $this->makeSite('other');
+
+        $parent = $this->makeChapter('Parent');
+        $otherParent = $parent->findForSite($otherSite->id);
+
+        $controller = $this->makeSectionController('UnitTest\Chapter', 'create', ['create', 'publish']);
+        $this->postChapter($controller, 'Created', $otherParent);
+
+        Site::withContext($otherSite->id, function () use ($controller) {
+            $controller->onSave();
+        });
+
+        $created = EntryRecord::inSection('UnitTest\Chapter')->where('slug', 'created')->first();
+
+        $this->assertEquals($parent->getKey(), $created->parent_id);
+        $this->assertEquals('parent/created', $created->fullslug);
+    }
+
+    /**
      * testRestoreRequiresDeletePermission ensures the edit page restore needs delete as well as publish.
      */
     public function testRestoreRequiresDeletePermission()
@@ -321,6 +414,61 @@ class EntriesTest extends PluginTestCase
         }
 
         $this->assertTrue($this->findPostWithTrashed($post)->trashed());
+    }
+
+    /**
+     * testBulkEnableDisablePropagatesToOtherSites ensures the bulk enable and disable actions copy a shared enabled state to the other sites.
+     */
+    public function testBulkEnableDisablePropagatesToOtherSites()
+    {
+        $otherSite = $this->makeSite('other');
+
+        $bulletin = EntryRecord::inSection('UnitTest\Bulletin');
+        $bulletin->title = 'Shared Bulletin';
+        $bulletin->slug = 'shared-bulletin';
+        $bulletin->is_enabled = true;
+        $bulletin->save(['propagate' => true]);
+
+        $this->assertTrue((bool) $bulletin->findForSite($otherSite->id)->is_enabled);
+
+        $controller = $this->makeSectionController('UnitTest\Bulletin', null, ['publish']);
+
+        $this->mergePostback(['action' => 'disable', 'checked' => [$bulletin->getKey()]]);
+        $controller->index_onBulkAction();
+
+        $this->assertFalse((bool) $bulletin->findForSite($otherSite->id)->is_enabled);
+
+        $this->mergePostback(['action' => 'enable', 'checked' => [$bulletin->getKey()]]);
+        $controller->index_onBulkAction();
+
+        $this->assertTrue((bool) $bulletin->findForSite($otherSite->id)->is_enabled);
+    }
+
+    /**
+     * testBulkDuplicateIndexesFullSlug ensures a duplicated structure entry gets its own full slug in every site.
+     */
+    public function testBulkDuplicateIndexesFullSlug()
+    {
+        $otherSite = $this->makeSite('other');
+
+        $parent = $this->makeChapter('Parent');
+        $child = $this->makeChapter('Child');
+        $this->saveChapterParent($parent, null);
+        $this->saveChapterParent($child, $parent);
+
+        $controller = $this->makeSectionController('UnitTest\Chapter', null, ['create']);
+
+        request()->request->replace();
+        $this->mergePostback(['action' => 'duplicate', 'checked' => [$parent->getKey(), $child->getKey()]]);
+        $controller->index_onBulkAction();
+
+        $parentCopy = EntryRecord::inSection('UnitTest\Chapter')->where('slug', 'parent-copy')->first();
+        $childCopy = EntryRecord::inSection('UnitTest\Chapter')->where('slug', 'child-copy')->first();
+
+        $this->assertEquals('parent-copy', $parentCopy->fullslug);
+        $this->assertEquals('parent-copy', $parentCopy->findForSite($otherSite->id)->fullslug);
+        $this->assertEquals('parent/child-copy', $childCopy->fullslug);
+        $this->assertEquals('parent/child-copy', $childCopy->findForSite($otherSite->id)->fullslug);
     }
 
     /**
@@ -489,6 +637,82 @@ class EntriesTest extends PluginTestCase
         self::setProtectedProperty($controller, 'modelInstance', $section->newModelInstance());
 
         return $controller;
+    }
+
+    /**
+     * makeChapter saves a synced structure entry, with a copy in every site.
+     */
+    protected function makeChapter(string $title): EntryRecord
+    {
+        $chapter = EntryRecord::inSection('UnitTest\Chapter');
+        $chapter->title = $title;
+        $chapter->slug = strtolower($title);
+        $chapter->save(['propagate' => true]);
+
+        return $chapter;
+    }
+
+    /**
+     * saveChapterParent saves a chapter from its own site with a parent chosen in the form, null for the top level.
+     */
+    protected function saveChapterParent(EntryRecord $chapter, ?EntryRecord $parent): void
+    {
+        $controller = $this->makeSectionController('UnitTest\Chapter', 'update', ['publish']);
+        $this->postChapter($controller, $chapter->title, $parent);
+
+        Site::withContext($chapter->site_id, function () use ($controller, $chapter) {
+            $controller->onSave($chapter->getKey());
+        });
+    }
+
+    /**
+     * postChapter posts the chapter form with a title and a parent, null for the top level.
+     */
+    protected function postChapter(Entries $controller, string $title, ?EntryRecord $parent): void
+    {
+        $arrayName = class_basename(self::getProtectedProperty($controller, 'modelInstance'));
+
+        request()->request->replace();
+
+        $this->mergePostback([$arrayName => [
+            'title' => $title,
+            'slug' => strtolower($title),
+            'parent_id' => $parent ? $parent->getKey() : '',
+        ]]);
+    }
+
+    /**
+     * reorderChapterInto posts a list reorder that makes a chapter the child of another.
+     */
+    protected function reorderChapterInto(Entries $controller, EntryRecord $chapter, EntryRecord $parent): void
+    {
+        request()->request->replace();
+
+        $this->mergePostback([
+            'record_id' => $chapter->getKey(),
+            'parent_id' => $parent->getKey(),
+            'parent_root_id' => $parent->site_root_id,
+        ]);
+
+        $controller->listGetWidget()->onReorder();
+    }
+
+    /**
+     * makeSite creates an extra site with a code.
+     */
+    protected function makeSite(string $code): SiteDefinition
+    {
+        $site = new SiteDefinition;
+        $site->name = 'Site ' . $code;
+        $site->code = 'site-' . $code;
+        $site->locale = 'en';
+        $site->is_enabled = true;
+        $site->is_enabled_edit = true;
+        $site->save();
+
+        Site::resetCache();
+
+        return $site;
     }
 
     /**

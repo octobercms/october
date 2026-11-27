@@ -63,6 +63,67 @@ class StructureRecord extends EntryRecord
     }
 
     /**
+     * multisiteSaveComplete also moves the record in the other sites when this save changed the parent of a synced structure
+     */
+    public function multisiteSaveComplete()
+    {
+        parent::multisiteSaveComplete();
+
+        if (
+            $this->getSaveOption('propagate') !== true ||
+            $this->moveToNewParentId === false ||
+            !$this->useNestedTreeStructure() ||
+            !$this->isMultisiteSyncEnabled() ||
+            !$this->getMultisiteConfig('structure', true)
+        ) {
+            return;
+        }
+
+        Site::withGlobalContext(function () {
+            $parent = null;
+
+            if ($this->moveToNewParentId !== null) {
+                $parent = $this->resolveMoveTarget($this->moveToNewParentId);
+                if (!$parent) {
+                    return;
+                }
+            }
+
+            foreach ($this->getMultisiteSyncSites() as $siteId) {
+                if (!$this->isModelUsingSameSite($siteId)) {
+                    $this->propagateParentToSite($siteId, $parent);
+                }
+            }
+        });
+    }
+
+    /**
+     * propagateParentToSite places the record in another site under the equivalent parent, or at the top level without one
+     */
+    protected function propagateParentToSite($siteId, $parent): void
+    {
+        $otherModel = $this->newQuery()->withSavedDrafts()->withSite($siteId)->applyOtherSiteRoot($this)->first();
+        if (!$otherModel) {
+            return;
+        }
+
+        if (!$parent) {
+            if ($otherModel->getParentId()) {
+                $otherModel->makeRoot();
+            }
+
+            return;
+        }
+
+        // The parent has a different identifier in each site
+        $otherParent = $otherModel->newNestedTreeQuery()->applyOtherSiteRoot($parent)->first();
+
+        if ($otherParent && !$otherParent->isInsideSubtree($otherModel)) {
+            $otherModel->makeChildOf($otherParent);
+        }
+    }
+
+    /**
      * newNestedTreeQuery creates a new query for nested sets
      */
     protected function newNestedTreeQuery()

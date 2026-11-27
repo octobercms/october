@@ -391,6 +391,10 @@ class MediaLibrary
         $oldPath = self::validatePath($oldPath);
         $newPath = self::validatePath($newPath);
 
+        if ($oldPath === $newPath) {
+            return true;
+        }
+
         return $this->getStorageDisk()->move($oldPath, $newPath);
     }
 
@@ -438,6 +442,14 @@ class MediaLibrary
      */
     public function moveFolder($originalPath, $newPath)
     {
+        $originalPath = self::validatePath($originalPath);
+        $newPath = self::validatePath($newPath);
+
+        // A folder moved onto itself would be copied away, deleted and copied back
+        if ($originalPath === $newPath) {
+            return true;
+        }
+
         if (Str::lower($originalPath) !== Str::lower($newPath)) {
             // If there is no risk that the directory was renamed
             // by just changing the letter case in the name -

@@ -1,0 +1,49 @@
+uuid: unittest-chapter-2b7e4a90
+handle: UnitTest\Chapter
+type: structure
+name: Chapter
+drafts: false
+multisite: sync
+
+navigation:
+    icon: ph ph-book-open
+    order: 116
+
+fields:
+    summary:
+        label: Summary
+        type: text
+
+    cover:
+        label: Cover
+        type: fileupload
+        maxFiles: 1
+
+    sections:
+        label: Sections
+        type: repeater
+        form:
+            fields:
+                heading:
+                    label: Heading
+                    type: text
+
+                notes:
+                    label: Notes
+                    type: repeater
+                    form:
+                        fields:
+                            note:
+                                label: Note
+                                type: text
+
+    links:
+        label: Links
+        type: repeater
+        translatable: sync
+        form:
+            fields:
+                url:
+                    label: URL
+                    type: text
+                    translatable: false

@@ -2,6 +2,7 @@
 
 use Arr;
 use Lang;
+use Site;
 use Flash;
 use Backend;
 use BackendAuth;
@@ -185,14 +186,14 @@ class Entries extends WildcardController
                     case 'disable':
                         $this->checkSourcePermission('publish');
                         $model->is_enabled = false;
-                        $model->save();
+                        $model->save(['propagate' => true]);
                         Flash::success(__('Entries have been disabled'));
                         break;
 
                     case 'enable':
                         $this->checkSourcePermission('publish');
                         $model->is_enabled = true;
-                        $model->save();
+                        $model->save(['propagate' => true]);
                         Flash::success(__('Entries have been enabled'));
                         break;
 
@@ -219,7 +220,10 @@ class Entries extends WildcardController
 
                     case 'duplicate':
                         $this->checkSourcePermission('create');
-                        $model->duplicateRecord()->save(['propagate' => true]);
+                        $copy = $model->duplicateRecord();
+                        $copy->save(['propagate' => true]);
+                        RecordIndexer::instance()->process($copy);
+                        $this->indexRecordForOtherSites($copy);
                         Flash::success(__('Entries have been duplicated'));
                         break;
 
@@ -758,6 +762,8 @@ class Entries extends WildcardController
         $record = $record->newQueryWithoutScopes()->find($record->getKey());
 
         RecordIndexer::instance()->process($record);
+
+        $this->indexRecordForOtherSites($record);
     }
 
     /**
@@ -811,6 +817,8 @@ class Entries extends WildcardController
     public function formAfterSave($model)
     {
         RecordIndexer::instance()->process($model);
+
+        $this->indexRecordForOtherSites($model);
     }
 
     /**
@@ -1114,5 +1122,35 @@ class Entries extends WildcardController
 
         // Time to create a new record
         return $this->modelInstance::findSingleForSectionUuid($uuid);
+    }
+
+    /**
+     * indexRecordForOtherSites runs the record indexer on the copies of a record in the other sites,
+     * since moving a record in a synced structure moves its copies too.
+     */
+    protected function indexRecordForOtherSites($record): void
+    {
+        if (
+            !$this->isSectionStructured() ||
+            !$record->isMultisiteSyncEnabled() ||
+            !$record->getMultisiteConfig('structure', true)
+        ) {
+            return;
+        }
+
+        foreach ($record->getMultisiteSyncSites() as $siteId) {
+            if ((int) $siteId === (int) $record->site_id) {
+                continue;
+            }
+
+            $otherRecord = $record->findForSite($siteId);
+            if (!$otherRecord || $otherRecord->trashed()) {
+                continue;
+            }
+
+            Site::withContext($siteId, function () use ($otherRecord) {
+                RecordIndexer::instance()->process($otherRecord);
+            });
+        }
     }
 }

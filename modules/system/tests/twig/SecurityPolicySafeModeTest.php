@@ -62,11 +62,12 @@ class SecurityPolicySafeModeTest extends TestCase
         $methods = [
             'setAttribute', 'setRawAttributes', 'offsetSet', 'offsetUnset',
             'forceSave', 'incrementQuietly', 'decrementQuietly',
+            'touchQuietly', 'touchOwners', 'extendableSet',
             'bindDeferred', 'unbindDeferred', 'commitDeferred', 'cancelDeferred',
             'makeRoot', 'makeChildOf', 'deleteDescendants',
             'setSortableOrder', 'setSortableRelationOrder',
-            'savePropagate', 'deleteForSite',
-            'multisiteAfterCreate', 'multisiteSaveComplete', 'multisiteAfterDelete',
+            'savePropagate', 'deleteForSite', 'restoreForSite',
+            'multisiteAfterCreate', 'multisiteSaveComplete', 'multisiteAfterDelete', 'multisiteAfterRestore',
             'createNewDraft', 'restoreVersionSnapshot', 'duplicateRecord',
         ];
 

@@ -134,6 +134,7 @@ Media settings are in `config/media.php`:
 |-----|-------------|
 | `item_cache_ttl` | Cache duration in minutes (default: `10`) |
 | `auto_rename` | Auto-rename uploads (`null` or `'slug'`) |
+| `auto_rename_folders` | Auto-rename folders (`null` or `'slug'`) |
 | `clean_vectors` | Sanitize SVG files (default: `true`) |
 | `default_extensions` | Allowed file extensions |
 | `image_extensions` | Extensions classified as images |

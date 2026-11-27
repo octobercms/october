@@ -221,6 +221,68 @@ class MediaLibraryTest extends TestCase
     }
 
     /**
+     * testMoveFolderToSamePathDoesNothing ensures a folder moved onto its own path is never copied or deleted.
+     * @dataProvider samePathsProvider
+     */
+    public function testMoveFolderToSamePathDoesNothing($originalPath, $newPath)
+    {
+        $disk = $this->createConfiguredMock(FilesystemAdapter::class, [
+            'directories' => [],
+            'files' => [],
+        ]);
+        $disk->expects($this->never())->method('makeDirectory');
+        $disk->expects($this->never())->method('copy');
+        $disk->expects($this->never())->method('deleteDirectory');
+
+        $instance = new MediaLibrary;
+        $this->setProtectedProperty($instance, 'storageDisk', $disk);
+
+        $this->assertTrue($instance->moveFolder($originalPath, $newPath));
+    }
+
+    /**
+     * testMoveFileToSamePathDoesNothing ensures a file moved onto its own path never reaches the storage disk.
+     * @dataProvider samePathsProvider
+     */
+    public function testMoveFileToSamePathDoesNothing($originalPath, $newPath)
+    {
+        $disk = $this->createMock(FilesystemAdapter::class);
+        $disk->expects($this->never())->method('move');
+
+        $instance = new MediaLibrary;
+        $this->setProtectedProperty($instance, 'storageDisk', $disk);
+
+        $this->assertTrue($instance->moveFile($originalPath, $newPath));
+    }
+
+    /**
+     * samePathsProvider
+     */
+    public function samePathsProvider()
+    {
+        return [
+            ['/photos', '/photos'],
+            ['/photos', 'photos/'],
+            ['/photos/2026', '\\photos\\2026'],
+        ];
+    }
+
+    /**
+     * testMoveFolderChangesLetterCase ensures changing only the letter case of a folder still moves its contents.
+     */
+    public function testMoveFolderChangesLetterCase()
+    {
+        $disk = Storage::fake('media');
+        $disk->put('Photos/photo.jpg', 'image');
+
+        $instance = new MediaLibrary;
+
+        $this->assertTrue($instance->moveFolder('/Photos', '/photos'));
+        $this->assertEquals(['photos'], $disk->directories('/'));
+        $this->assertEquals('image', $disk->get('photos/photo.jpg'));
+    }
+
+    /**
      * makeFixtureLibrary points the media disk at the test fixtures.
      */
     protected function makeFixtureLibrary(): MediaLibrary

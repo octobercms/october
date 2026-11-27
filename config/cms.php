@@ -80,6 +80,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Template Cache Store
+    |--------------------------------------------------------------------------
+    |
+    | Specifies the cache store used for CMS template lookups, for example "file"
+    | to keep them on local disk when the default store is a network service.
+    | Lookups validate against the template's modification time, so a store
+    | that is not shared between servers is safe. Null uses the default store.
+    |
+    */
+
+    'template_cache_driver' => env('CMS_TEMPLATE_CACHE_DRIVER'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Twig Cache
     |--------------------------------------------------------------------------
     |

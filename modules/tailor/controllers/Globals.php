@@ -3,6 +3,7 @@
 use Lang;
 use Flash;
 use Backend;
+use BackendAuth;
 use Redirect;
 use BackendMenu;
 use Tailor\Models\GlobalRecord;
@@ -237,7 +238,9 @@ class Globals extends WildcardController
         }
 
         // Try by removing the multisite restriction
-        $record = GlobalRecord::inGlobalUuid($uuid)->withSyncSites()->first();
+        $record = GlobalRecord::inGlobalUuid($uuid)->withSyncSites()->get()->first(
+            fn($record) => BackendAuth::userHasSiteAccess($record->site_id)
+        );
         if ($record) {
             return $record;
         }

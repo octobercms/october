@@ -4,7 +4,7 @@
     icon: 'icon-save-cloud',
     primary: true,
     hotkey: ['ctrl+s', 'cmd+s'],
-    dataRequestData: "redirect: 0"
+    dataRequestData: $this->formGetModel()->exists ? "redirect: 0" : null
 ) ?>
 
 <?= Ui::ajaxButton(
