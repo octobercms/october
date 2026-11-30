@@ -75,6 +75,10 @@ trait NestedTreeModel
                 return;
             }
 
+            if (!$this->isSoftDeleteEnabled()) {
+                $this->deleteChildModels();
+            }
+
             $this->deleteDescendants();
         });
 
@@ -101,6 +105,44 @@ trait NestedTreeModel
     public function useNestedTreeStructure(): bool
     {
         return true;
+    }
+
+    /**
+     * deleteChildModels deletes the children as models so each one cleans up after itself
+     */
+    protected function deleteChildModels(): void
+    {
+        $children = $this->newNestedTreeQuery()
+            ->where($this->getParentColumnName(), $this->getKey())
+            ->get();
+
+        if ($children->isEmpty()) {
+            return;
+        }
+
+        foreach ($children as $child) {
+            $child->delete();
+        }
+
+        $this->reloadNestedTreeBounds();
+    }
+
+    /**
+     * reloadNestedTreeBounds reads the left and right edges again through the nested tree query, since reload() cannot find a saved draft.
+     */
+    protected function reloadNestedTreeBounds(): void
+    {
+        $fresh = $this->newNestedTreeQuery()->find($this->getKey());
+        if (!$fresh) {
+            return;
+        }
+
+        $leftCol = $this->getLeftColumnName();
+        $rightCol = $this->getRightColumnName();
+
+        $this->setAttribute($leftCol, $fresh->getLeft());
+        $this->setAttribute($rightCol, $fresh->getRight());
+        $this->syncOriginalAttributes([$leftCol, $rightCol]);
     }
 
     /**

@@ -34,7 +34,7 @@ final class SecurityPolicy implements SecurityPolicyInterface
             'increment', 'incrementEach', 'decrement', 'decrementEach',
             'from', 'fromRaw', 'fromSub',
             'getConnection', 'toRawSql',
-            'selectRaw', 'selectSub', 'whereRaw', 'orWhereRaw',
+            'selectRaw', 'selectSub', 'selectExpression', 'whereRaw', 'orWhereRaw',
             'havingRaw', 'orHavingRaw',
             'orderByRaw', 'groupByRaw',
             'joinSub', 'leftJoinSub', 'rightJoinSub', 'crossJoinSub',
@@ -48,7 +48,7 @@ final class SecurityPolicy implements SecurityPolicyInterface
             'each', 'eachById',
         ],
         \Illuminate\Database\Eloquent\Builder::class => [
-            'forceDelete', 'restore', 'restoreOrCreate',
+            'forceDelete', 'restore', 'restoreOrCreate', 'createOrRestore',
             'fromQuery',
             'create', 'createQuietly', 'forceCreate', 'forceCreateQuietly',
             'firstOrCreate', 'createOrFirst', 'updateOrCreate', 'incrementOrCreate',

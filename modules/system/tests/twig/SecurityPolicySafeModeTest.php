@@ -41,6 +41,19 @@ class SecurityPolicySafeModeTest extends TestCase
         }
     }
 
+    public function testSelectExpressionBlockedAcrossTheBuilderChain()
+    {
+        $objects = [
+            (new ReflectionClass(QueryBuilder::class))->newInstanceWithoutConstructor(),
+            (new ReflectionClass(EloquentBuilder::class))->newInstanceWithoutConstructor(),
+            new SecurityPolicySafeModeTestModel,
+        ];
+
+        foreach ($objects as $object) {
+            $this->assertBlocked($object, 'selectExpression');
+        }
+    }
+
     public function testRawQueryAndRestoreBlockedOnEloquentBuilderAndModel()
     {
         $objects = [
@@ -49,7 +62,7 @@ class SecurityPolicySafeModeTest extends TestCase
         ];
 
         foreach ($objects as $object) {
-            foreach (['fromQuery', 'restore', 'restoreOrCreate'] as $method) {
+            foreach (['fromQuery', 'restore', 'restoreOrCreate', 'createOrRestore'] as $method) {
                 $this->assertBlocked($object, $method);
             }
         }

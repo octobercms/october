@@ -109,7 +109,7 @@ trait HasRelationStore
      */
     protected function duplicateRelationAtIndex($fromIndex, $groupCode = null)
     {
-        $model = $this->getModelFromIndex($fromIndex)->replicateWithRelations();
+        $model = $this->getModelFromIndex($fromIndex)->duplicateWithRelations();
 
         if ($this->useGroups) {
             $this->setGroupCodeOnRelation($model, $groupCode);

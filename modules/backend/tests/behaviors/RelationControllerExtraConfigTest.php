@@ -19,7 +19,7 @@ class RelationExtraConfigController extends \Backend\Classes\Controller
 
 /**
  * RelationControllerExtraConfigTest covers how posted and render config change the relation readOnly,
- * which is locked when the relation config sets it and only changes the display otherwise.
+ * which is locked when the relation config enables it and only changes the display otherwise.
  */
 class RelationControllerExtraConfigTest extends TestCase
 {
@@ -34,13 +34,14 @@ class RelationControllerExtraConfigTest extends TestCase
     }
 
     /**
-     * testPostedConfigCannotLockDefinedWritable ensures a relation defined as writable stays writable.
+     * testExtraConfigCanMakeDefinedWritableReadOnly ensures a relation defined as writable can still be made read only, like an omitted one.
      */
-    public function testPostedConfigCannotLockDefinedWritable()
+    public function testExtraConfigCanMakeDefinedWritableReadOnly()
     {
         $behavior = $this->makeBehavior();
 
-        $this->assertFalse($this->applyConfig($behavior, 'writable', ['readOnly' => true])['readOnly']);
+        $this->assertTrue($this->applyConfig($behavior, 'writable', ['readOnly' => true])['readOnly']);
+        $this->assertFalse($this->applyConfig($behavior, 'writable', ['readOnly' => false])['readOnly']);
     }
 
     /**

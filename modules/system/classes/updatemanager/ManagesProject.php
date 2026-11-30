@@ -110,7 +110,8 @@ trait ManagesProject
     }
 
     /**
-     * syncProjectPackages compares installed packages to project packages
+     * syncProjectPackages compares installed packages to project packages,
+     * packages in require-dev count as installed since --no-dev skips them
      */
     public function syncProjectPackages(): array
     {
@@ -128,6 +129,10 @@ trait ManagesProject
         $plugins = $themes = [];
         $packages = ComposerManager::instance()->listAllPackages();
         $project = $this->requestProjectDetails();
+
+        foreach ($this->listComposerDevPackages() as $devPackage) {
+            $packages[] = ['name' => $devPackage];
+        }
 
         foreach (($project['plugins'] ?? []) as $plugin) {
             $toCode = $plugin['code'] ?? null;
@@ -154,6 +159,21 @@ trait ManagesProject
         }
 
         return array_merge($plugins, $themes);
+    }
+
+    /**
+     * listComposerDevPackages returns the package names in the require-dev section of composer.json
+     */
+    protected function listComposerDevPackages(): array
+    {
+        $composerFile = base_path('composer.json');
+        if (!File::exists($composerFile)) {
+            return [];
+        }
+
+        $composerJson = json_decode(File::get($composerFile), true);
+
+        return array_map('strtolower', array_keys($composerJson['require-dev'] ?? []));
     }
 
     /**

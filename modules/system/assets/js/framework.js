@@ -317,6 +317,31 @@
     }
   };
 
+  // ../../vendor/larajax/larajax/resources/src/util/turbo.js
+  var _turboProvider = null;
+  function registerTurbo(turbo) {
+    _turboProvider = turbo;
+  }
+  function isTurboEnabled() {
+    return _turboProvider?.isEnabled() ?? false;
+  }
+  function turboVisit(url, options) {
+    if (_turboProvider) {
+      _turboProvider.visit(url, options);
+      return true;
+    }
+    return false;
+  }
+  function getTurboController() {
+    return _turboProvider?.controller ?? null;
+  }
+  function turboPageReady() {
+    return _turboProvider?.pageReady() ?? null;
+  }
+  function getPageUrl() {
+    return isTurboEnabled() ? getTurboController().getPageUrl() : window.location.href;
+  }
+
   // ../../vendor/larajax/larajax/resources/src/request/options.js
   var Options = class {
     constructor(handler, options) {
@@ -339,7 +364,7 @@
     getRequestOptions() {
       return {
         method: "POST",
-        url: this.options.url ? this.options.url : window.location.href,
+        url: this.options.url ? this.options.url : getPageUrl(),
         headers: this.buildHeaders()
       };
     }
@@ -694,32 +719,13 @@ window['${id}']();`;
     });
   }
 
-  // ../../vendor/larajax/larajax/resources/src/util/turbo.js
-  var _turboProvider = null;
-  function registerTurbo(turbo) {
-    _turboProvider = turbo;
-  }
-  function isTurboEnabled() {
-    return _turboProvider?.isEnabled() ?? false;
-  }
-  function turboVisit(url, options) {
-    if (_turboProvider) {
-      _turboProvider.visit(url, options);
-      return true;
-    }
-    return false;
-  }
-  function getTurboController() {
-    return _turboProvider?.controller ?? null;
-  }
-  function turboPageReady() {
-    return _turboProvider?.pageReady() ?? null;
-  }
-
   // ../../vendor/larajax/larajax/resources/src/util/referrer.js
-  function getReferrerUrl() {
+  function getReferrerUrl(fallbackUrl = null) {
     const url = isTurboEnabled() ? getTurboController().getLastVisitUrl() : getReferrerFromSameOrigin();
-    if (!url || isSameBaseUrl(url)) {
+    if (!url || isSamePage(url, window.location.href)) {
+      return null;
+    }
+    if (fallbackUrl && (hasQuery(fallbackUrl) || !isSamePage(url, fallbackUrl))) {
       return null;
     }
     return url;
@@ -741,9 +747,12 @@ window['${id}']();`;
     } catch (e) {
     }
   }
-  function isSameBaseUrl(url) {
-    const givenUrl = new URL(url, window.location.origin), currentUrl = new URL(window.location.href);
-    return givenUrl.origin === currentUrl.origin && givenUrl.pathname === currentUrl.pathname;
+  function hasQuery(url) {
+    return new URL(url, window.location.href).search !== "";
+  }
+  function isSamePage(url, otherUrl) {
+    const givenUrl = new URL(url, window.location.href), comparedUrl = new URL(otherUrl, window.location.href);
+    return givenUrl.origin === comparedUrl.origin && givenUrl.pathname === comparedUrl.pathname;
   }
 
   // ../../vendor/larajax/larajax/resources/src/util/promise.js
@@ -1046,7 +1055,7 @@ window['${id}']();`;
         return;
       }
       if (this.options.browserRedirectBack) {
-        href = getReferrerUrl() || href;
+        href = getReferrerUrl(href) || href;
       }
       if (isTurboEnabled()) {
         turboVisit(href);
@@ -1148,7 +1157,8 @@ window['${id}']();`;
     }
     // Custom function, adds query data to the current URL
     applyQueryToUrl(queryData) {
-      const searchParams = new URLSearchParams(window.location.search);
+      const pageUrl = new URL(getPageUrl());
+      const searchParams = new URLSearchParams(pageUrl.search);
       for (const key of Object.keys(queryData)) {
         const value = queryData[key];
         if (Array.isArray(value)) {
@@ -1162,7 +1172,7 @@ window['${id}']();`;
           searchParams.set(key, value);
         }
       }
-      var newUrl = window.location.pathname, queryStr = searchParams.toString();
+      var newUrl = pageUrl.pathname, queryStr = searchParams.toString();
       if (queryStr) {
         newUrl += "?" + queryStr.replaceAll("%5B%5D=", "[]=");
       }
@@ -1745,30 +1755,7 @@ window['${id}']();`;
   }
 
   // ../../vendor/larajax/larajax/resources/src/request/request.js
-  var navigatingTimeout = 3e3;
   var appNavigating = false;
-  var appNavigatingTimer = null;
-  var navigatingRequests = /* @__PURE__ */ new Set();
-  function markAppNavigating() {
-    appNavigating = true;
-    window.clearTimeout(appNavigatingTimer);
-    appNavigatingTimer = window.setTimeout(releaseAppNavigating, navigatingTimeout);
-    window.addEventListener("pagehide", holdAppNavigating);
-    window.addEventListener("pageshow", releaseAppNavigating);
-  }
-  function holdAppNavigating() {
-    window.clearTimeout(appNavigatingTimer);
-    appNavigatingTimer = null;
-  }
-  function releaseAppNavigating() {
-    holdAppNavigating();
-    window.removeEventListener("pagehide", holdAppNavigating);
-    window.removeEventListener("pageshow", releaseAppNavigating);
-    appNavigating = false;
-    const requests = [...navigatingRequests];
-    navigatingRequests.clear();
-    requests.forEach((request) => request.requestFinished());
-  }
   var Request = class _Request {
     constructor(element, handler, options) {
       this.el = element;
@@ -1860,10 +1847,10 @@ window['${id}']();`;
       return new _Request(element, handler, options).start();
     }
     static markNavigating() {
-      markAppNavigating();
+      appNavigating = true;
     }
     markNavigating() {
-      markAppNavigating();
+      appNavigating = true;
     }
     toggleRedirect(redirectUrl) {
       if (!redirectUrl) {
@@ -1989,7 +1976,10 @@ window['${id}']();`;
     }
     requestFinished() {
       if (appNavigating) {
-        navigatingRequests.add(this);
+        window.addEventListener("pageshow", () => {
+          appNavigating = false;
+          this.requestFinished();
+        }, { once: true });
         return;
       }
       this.markAsProgress(false);

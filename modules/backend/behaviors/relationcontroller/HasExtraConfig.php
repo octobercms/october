@@ -111,10 +111,10 @@ trait HasExtraConfig
             $config['readOnly'] = $config['readOnlyDefault'];
         }
 
-        // A readOnly set in the relation config is locked, otherwise extra config only changes the display
+        // A readOnly enabled in the relation config is locked, otherwise extra config only changes the display
         $parsedConfig = array_only($config, ['readOnly']);
-        if ($this->configReadOnly[$field] !== null) {
-            $parsedConfig['readOnly'] = (bool) $this->configReadOnly[$field];
+        if ($this->configReadOnly[$field]) {
+            $parsedConfig['readOnly'] = true;
         }
 
         $parsedConfig['view'] = array_only($config, ['recordUrl', 'recordOnClick']);

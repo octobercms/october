@@ -1,0 +1,28 @@
+uuid: unittest-menu-5c2d9e14
+handle: UnitTest\Menu
+type: structure
+name: Menu
+drafts: false
+
+navigation:
+    icon: ph ph-list
+    order: 117
+
+groups:
+    menu_item:
+        name: Menu Item
+        fields:
+            reference:
+                label: Reference
+                type: pagefinder
+                validation: required
+
+    menu_heading:
+        name: Menu Heading
+        fields:
+            slug:
+                hidden: true
+
+            code:
+                label: Code
+                type: text

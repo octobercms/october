@@ -173,6 +173,7 @@ class EntryRecord extends BlueprintModel
      */
     public function beforeValidate()
     {
+        $this->applyContentGroupValidation();
         $this->applyCoreValidationModifiers();
 
         if (!$this->slug && !$this->isDraftStatus()) {
@@ -314,6 +315,24 @@ class EntryRecord extends BlueprintModel
 
         if ($defaultGroup) {
             $this->setBlueprintGroup($defaultGroup);
+        }
+    }
+
+    /**
+     * applyContentGroupValidation drops rules for fields that only another entry type defines
+     */
+    protected function applyContentGroupValidation()
+    {
+        if ($this->getBlueprintGroup() === null) {
+            return;
+        }
+
+        $fieldset = $this->getFieldsetDefinition();
+
+        foreach ($this->getContentFieldsetDefinition()->getAllFields() as $name => $field) {
+            if (!in_array($name, $this->fieldModifiers) && !$fieldset->getField($name)) {
+                unset($this->rules[$name]);
+            }
         }
     }
 

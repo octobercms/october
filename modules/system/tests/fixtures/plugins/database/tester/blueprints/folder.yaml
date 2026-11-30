@@ -1,0 +1,33 @@
+uuid: unittest-folder-3a9c5e71
+handle: UnitTest\Folder
+type: structure
+name: Folder
+drafts: true
+softDeletes: false
+multisite: sync
+
+navigation:
+    icon: ph ph-folder
+    order: 118
+
+fields:
+    notes:
+        label: Notes
+        type: repeater
+        form:
+            fields:
+                note:
+                    label: Note
+                    type: text
+
+    authors:
+        label: Authors
+        type: entries
+        source: UnitTest\Author
+        translatable: false
+
+    bulletins:
+        label: Bulletins
+        type: entries
+        source: UnitTest\Bulletin
+        translatable: false

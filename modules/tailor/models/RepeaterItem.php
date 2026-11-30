@@ -191,8 +191,14 @@ class RepeaterItem extends ExpandoModel
         $this->propagatable = [];
         $this->multisiteTranslatable = [];
 
-        foreach ($this->getContentFieldsetDefinition()->getAllFields() as $name => $field) {
-            if ($field->translatable) {
+        // An item has the fields of every group until it is extended with its own
+        $fieldset = $this->isBlueprintExtended
+            ? $this->getFieldsetDefinition()
+            : $this->getContentFieldsetDefinition();
+
+        foreach ($fieldset->getAllFields() as $name => $field) {
+            // A synced repeater propagates its own items to each site
+            if ($field->translatable && $field->translatable !== 'sync') {
                 $this->multisiteTranslatable[] = $name;
             }
             else {
@@ -298,6 +304,8 @@ class RepeaterItem extends ExpandoModel
         // For grouped repeaters, enableMultisite() runs before extendWithBlueprint()
         // so relation rewriting was a no-op at that time.
         if ($this->multisiteEnabled) {
+            $this->buildMultisiteFieldLists();
+
             foreach ($this->propagatable as $name) {
                 if ($this->getRelationType($name)) {
                     $this->defineMultisiteRelation($name);

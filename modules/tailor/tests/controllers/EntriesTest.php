@@ -472,6 +472,39 @@ class EntriesTest extends PluginTestCase
     }
 
     /**
+     * testRepeaterDuplicateKeepsNestedSyncedItems ensures duplicating an item of a synced repeater copies the items of a synced repeater inside it.
+     */
+    public function testRepeaterDuplicateKeepsNestedSyncedItems()
+    {
+        $this->makeSite('other');
+
+        $chapter = $this->makeChapter('Parent');
+
+        $block = $chapter->makeRelation('blocks');
+        $block->content_group = 'text_block';
+        $block->save();
+        $chapter->blocks()->add($block);
+
+        $item = $block->makeRelation('text_items');
+        $item->label = 'First';
+        $item->save();
+        $block->text_items()->add($item);
+
+        $chapter->save(['propagate' => true]);
+
+        $controller = $this->makeSectionController('UnitTest\Chapter', 'update', ['publish']);
+        $repeater = $this->makeFormWidget($controller, $chapter)->getFormWidget('blocks');
+
+        $copy = self::callProtectedMethod($repeater, 'duplicateRelationAtIndex', [$block->getKey(), 'text_block']);
+        $copyItems = $copy->text_items()->get();
+
+        $this->assertCount(1, $copyItems);
+        $this->assertEquals('First', $copyItems->first()->label);
+        $this->assertEquals($chapter->site_id, $copyItems->first()->site_id);
+        $this->assertNotEquals($item->getKey(), $copyItems->first()->getKey());
+    }
+
+    /**
      * testVersionRowRejectedAsDraftTarget ensures a version history row cannot be treated as a draft.
      */
     public function testVersionRowRejectedAsDraftTarget()

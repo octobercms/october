@@ -47,3 +47,47 @@ fields:
                     label: URL
                     type: text
                     translatable: false
+
+    blocks:
+        label: Blocks
+        type: repeater
+        translatable: sync
+        groups:
+            text_block:
+                name: Text Block
+                fields:
+                    text_body:
+                        label: Body
+                        type: text
+                        translatable: true
+
+                    text_anchor:
+                        label: Anchor
+                        type: text
+
+                    text_items:
+                        label: Items
+                        type: repeater
+                        translatable: sync
+                        form:
+                            fields:
+                                label:
+                                    label: Label
+                                    type: text
+                                    translatable: true
+
+                                url:
+                                    label: URL
+                                    type: text
+
+            quote_block:
+                name: Quote Block
+                fields:
+                    quote_body:
+                        label: Quote
+                        type: text
+                        translatable: true
+
+                    quote_source:
+                        label: Source
+                        type: text

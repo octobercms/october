@@ -135,7 +135,17 @@ trait HasTablePatches
         }
 
         // Reset the nested tree nesting columns
-        StructureRecord::inSectionUuid($this->blueprint->uuid)->resetTreeNesting();
+        if (!$this->blueprint->useMultisite()) {
+            StructureRecord::inSectionUuid($this->blueprint->uuid)->resetTreeNesting();
+            return;
+        }
+
+        // Each site has its own tree
+        foreach (Site::listSiteIds() as $siteId) {
+            Site::withContext($siteId, function() {
+                StructureRecord::inSectionUuid($this->blueprint->uuid)->resetTreeNesting();
+            });
+        }
     }
 
     /**
