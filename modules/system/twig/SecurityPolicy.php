@@ -25,7 +25,7 @@ final class SecurityPolicy implements SecurityPolicyInterface
      */
     protected $blockedClassMethods = [
         \October\Rain\Database\Attach\File::class => [
-            'fromPost', 'fromData', 'fromUrl', 'getDisk'
+            'fromPost', 'fromFile', 'fromData', 'fromUrl', 'getDisk'
         ],
         \Illuminate\Database\Query\Builder::class => [
             'insert', 'insertOrIgnore', 'insertGetId', 'insertUsing', 'insertOrIgnoreUsing',
@@ -49,7 +49,7 @@ final class SecurityPolicy implements SecurityPolicyInterface
         ],
         \Illuminate\Database\Eloquent\Builder::class => [
             'forceDelete', 'restore', 'restoreOrCreate', 'createOrRestore',
-            'fromQuery',
+            'fromQuery', 'hydrate',
             'create', 'createQuietly', 'forceCreate', 'forceCreateQuietly',
             'firstOrCreate', 'createOrFirst', 'updateOrCreate', 'incrementOrCreate',
             'fillAndInsert', 'fillAndInsertOrIgnore', 'fillAndInsertGetId',
@@ -63,7 +63,7 @@ final class SecurityPolicy implements SecurityPolicyInterface
             'push', 'pushQuietly',
             'fill', 'forceFill',
             'setTable',
-            'setAttribute', 'setRawAttributes', 'offsetSet', 'offsetUnset',
+            'setAttribute', 'setRawAttributes', 'newFromBuilder', 'offsetSet', 'offsetUnset',
             'forceSave', 'incrementQuietly', 'decrementQuietly',
             'touchQuietly', 'touchOwners',
             'bindDeferred', 'unbindDeferred', 'commitDeferred', 'cancelDeferred',

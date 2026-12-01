@@ -18,7 +18,7 @@ final class SecurityPolicyLegacy implements SecurityPolicyInterface
      * @var array blockedClassMethods is a list of forbidden classes and methods
      */
     protected $blockedClassMethods = [
-        \October\Rain\Database\Attach\File::class => ['fromPost', 'fromData', 'fromUrl', 'getDisk'],
+        \October\Rain\Database\Attach\File::class => ['fromPost', 'fromFile', 'fromData', 'fromUrl', 'getDisk'],
     ];
 
     /**
