@@ -41,6 +41,13 @@ oc.registerControl('settings-nav', class extends oc.ControlBase {
     // Scrollbars
     //
 
+    refreshScrollbar() {
+        const scrollbarEl = this.element.querySelector('[data-control=scrollbar]');
+        if (scrollbarEl) {
+            oc.fetchControl(scrollbarEl, 'scrollbar')?.update();
+        }
+    }
+
     initScrollbar(event) {
         var activeItem = this.element.querySelector('li.active'),
             active = activeItem ? activeItem.closest('[data-group-code]') : null;
@@ -86,6 +93,7 @@ oc.registerControl('settings-nav', class extends oc.ControlBase {
                 $list.style.overflow = 'visible';
                 $list.style.display = 'none';
                 $group.dataset.status = 'collapsed';
+                this.refreshScrollbar();
                 $(window).trigger('oc.updateUi');
                 this.saveGroupStatus($group.dataset.groupCode, true);
             }
@@ -107,6 +115,7 @@ oc.registerControl('settings-nav', class extends oc.ControlBase {
                 $list.style.height = 'auto';
                 $list.style.display = '';
                 $group.dataset.status = 'expanded';
+                this.refreshScrollbar();
                 $(window).trigger('oc.updateUi');
                 this.saveGroupStatus($group.dataset.groupCode, false);
             }
@@ -181,6 +190,8 @@ oc.registerControl('settings-nav', class extends oc.ControlBase {
         });
 
         Cookies.remove(this.searchCookieName);
+
+        this.refreshScrollbar();
     }
 
     applySearch() {
@@ -237,7 +248,7 @@ oc.registerControl('settings-nav', class extends oc.ControlBase {
             })
         });
 
-        $(window).trigger('resize');
+        this.refreshScrollbar();
 
         return false;
     }
