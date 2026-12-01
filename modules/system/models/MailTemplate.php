@@ -206,16 +206,22 @@ class MailTemplate extends Model
     }
 
     /**
-     * fillFromSections
+     * fillFromSections fills the default locale content, keeping any active translation on top.
      */
     protected function fillFromSections($sections)
     {
+        $this->restoreTranslatableBaseValues();
+
         $this->content_html = $sections['html'] ?? '';
         $this->content_text = $sections['text'] ?? '';
         $this->subject = array_get($sections, 'settings.subject', 'No subject');
 
         $layoutCode = array_get($sections, 'settings.layout', 'default');
         $this->layout = MailLayout::findOrMakeLayout($layoutCode);
+
+        if ($this->exists) {
+            $this->promoteTranslatableValues();
+        }
     }
 
     /**

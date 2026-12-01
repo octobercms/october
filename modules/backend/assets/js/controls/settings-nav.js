@@ -182,6 +182,7 @@ oc.registerControl('settings-nav', class extends oc.ControlBase {
 
     clearSearch() {
         this.$searchInput.value = '';
+        this.$searchInput.dataset.lastSearchValue = '';
 
         this.element.classList.remove('is-search-active');
 

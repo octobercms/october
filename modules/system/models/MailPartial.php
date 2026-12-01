@@ -156,15 +156,21 @@ class MailPartial extends Model
     }
 
     /**
-     * fillFromView
+     * fillFromView fills the default locale content, keeping any active translation on top.
      */
     public function fillFromView($path)
     {
         $sections = self::getTemplateSections($path);
 
+        $this->restoreTranslatableBaseValues();
+
         $this->name = array_get($sections, 'settings.name', '???');
-        $this->content_html =  array_get($sections, 'html');
+        $this->content_html = array_get($sections, 'html');
         $this->content_text = array_get($sections, 'text');
+
+        if ($this->exists) {
+            $this->promoteTranslatableValues();
+        }
     }
 
     /**
