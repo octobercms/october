@@ -214,12 +214,15 @@ class EditorSetting extends SettingModel
 
             foreach ($value as $key => $row) {
                 if (isset($row['class_name'])) {
-                    // Only allow valid CSS class characters: letters, digits, hyphens, underscores
-                    $value[$key]['class_name'] = preg_replace(
-                        '/[^a-zA-Z0-9_-]/',
+                    // Only allow valid CSS class characters: letters, digits, hyphens, underscores,
+                    // and whitespace between classes, collapsed to single spaces
+                    $className = preg_replace(
+                        '/[^a-zA-Z0-9_\-\s]/',
                         '',
                         $row['class_name']
                     );
+
+                    $value[$key]['class_name'] = trim(preg_replace('/\s+/', ' ', $className));
                 }
             }
 
