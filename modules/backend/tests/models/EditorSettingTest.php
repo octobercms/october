@@ -20,7 +20,34 @@ class EditorSettingTest extends TestCase
 
         $model->beforeSave();
 
-        $this->assertSame('oc-textonmouseoverx', $model->html_style_paragraph[0]['class_name']);
+        // Quotes and equal signs are removed, so the value cannot break out of the attribute
+        $this->assertSame('oc-text onmouseoverx', $model->html_style_paragraph[0]['class_name']);
+    }
+
+    /**
+     * @dataProvider multipleClassNamesProvider
+     */
+    public function testStyleClassNamesKeepSpacesBetweenClasses(string $className, string $expected)
+    {
+        $model = new EditorSetting;
+        $model->html_style_paragraph = [
+            ['class_name' => $className, 'class_label' => 'Label'],
+        ];
+
+        $model->beforeSave();
+
+        $this->assertSame($expected, $model->html_style_paragraph[0]['class_name']);
+    }
+
+    public static function multipleClassNamesProvider(): array
+    {
+        return [
+            ['btn btn-primary', 'btn btn-primary'],
+            ['  btn   btn-primary  ', 'btn btn-primary'],
+            ["btn\tbtn-primary\nbtn-lg", 'btn btn-primary btn-lg'],
+            ['btn <b>btn-primary</b>', 'btn bbtn-primaryb'],
+            ['oc-text-gray', 'oc-text-gray'],
+        ];
     }
 
     /**
