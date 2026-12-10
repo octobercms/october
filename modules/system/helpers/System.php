@@ -158,7 +158,9 @@ class System
         // Remove prefix
         $vendor = $parts[0];
         $package = $parts[1] ?? '';
-        $package = ltrim($package, 'oc-');
+        if (str_starts_with($package, 'oc-')) {
+            $package = substr($package, 3);
+        }
 
         return rtrim($vendor.'.'.$package, '.');
     }

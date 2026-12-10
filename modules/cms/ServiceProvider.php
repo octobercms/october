@@ -5,9 +5,11 @@ use Backend;
 use BackendAuth;
 use Cms\Models\ThemeLog;
 use Cms\Models\ThemeData;
+use Cms\Models\PageLookupItem;
 use Cms\Classes\Theme;
 use Cms\Classes\CmsObject;
 use Cms\Classes\Page as CmsPage;
+use Cms\Classes\Controller as CmsController;
 use Cms\Classes\ThemeManager;
 use Cms\Classes\CmsObjectCache;
 use Cms\Widgets\PageLookup;
@@ -54,6 +56,7 @@ class ServiceProvider extends ModuleServiceProvider
 
         $this->bootEditorEvents();
         $this->bootPageLookupEvents();
+        $this->bootOctaneResets();
     }
 
     /**
@@ -329,6 +332,24 @@ class ServiceProvider extends ModuleServiceProvider
     {
         Event::listen('editor.extension.register', function () {
             return \Cms\Classes\EditorExtension::class;
+        });
+    }
+
+    /**
+     * bootOctaneResets resets static CMS caches when Octane receives a new request.
+     */
+    protected function bootOctaneResets()
+    {
+        if (!class_exists(\Laravel\Octane\Events\RequestReceived::class)) {
+            return;
+        }
+
+        $this->app['events']->listen(\Laravel\Octane\Events\RequestReceived::class, function ($event) {
+            CmsObjectCache::flush();
+            Theme::resetCache();
+            ThemeData::clearInternalCache();
+            PageLookupItem::clearInternalCache();
+            CmsController::clearInternalCache();
         });
     }
 

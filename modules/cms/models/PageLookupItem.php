@@ -305,6 +305,14 @@ class PageLookupItem extends Model
     }
 
     /**
+     * clearInternalCache forgets the type information held in memory
+     */
+    public static function clearInternalCache()
+    {
+        static::$pageTypeInfoCache = [];
+    }
+
+    /**
      * getTypeInfoFromEvent
      */
     protected function getTypeInfoFromEvent(string $type): array

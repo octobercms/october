@@ -211,12 +211,15 @@
                     color: var(--tab-color);
                 }
 
+                /* A circle in place of the close icon */
                 &[data-modified] {
                     span.tab-close i {
                         top: -4px;
+                        font-size: 0;
 
                         &:before {
                             content: var(--tab-icon-circle);
+                            font-family: 'octo-icon';
                             font-size: 9px;
                         }
                     }

@@ -1,84 +1,114 @@
 # Drag Scroll
 
-Allows elements with `overflow: hidden` to be scrolled by dragging, mouse wheel, or touch.
+Lets the user scroll an element that hides its overflow by dragging it with the mouse, with the mouse wheel or by touch. The backend uses it for rows of tabs, toolbars and lists that are wider than their container.
 
-## Files
+## Basic Usage
 
-- `drag-scroll.js` — Standalone `DragScroll` class with all logic
-- `drag-scroll-control.js` — `ControlBase` wrapper for `data-control="drag-scroll"`
-- `drag-scroll-plugin.js` — jQuery `$.fn.dragScroll()` backward compatibility shim
+Add `data-control="drag-scroll"` to the element that holds the content. The element must hide its overflow, as the tabs below do. Drag the tabs sideways, or scroll over them with the mouse wheel.
 
-## Usage with data-control
+    <div class="control-tabs underline-tabs" style="max-width: 420px">
+        <ul class="nav nav-tabs" data-control="drag-scroll">
+            <li class="active"><a href="javascript:;"><span class="title"><span>All Products</span></span></a></li>
+            <li><a href="javascript:;"><span class="title"><span>Clothing</span></span></a></li>
+            <li><a href="javascript:;"><span class="title"><span>Footwear</span></span></a></li>
+            <li><a href="javascript:;"><span class="title"><span>Accessories</span></span></a></li>
+            <li><a href="javascript:;"><span class="title"><span>Home and Garden</span></span></a></li>
+            <li><a href="javascript:;"><span class="title"><span>Electronics</span></span></a></li>
+            <li><a href="javascript:;"><span class="title"><span>Gift Cards</span></span></a></li>
+        </ul>
+    </div>
 
-```html
-<div data-control="drag-scroll" data-vertical="true">
-    <div class="long-content"></div>
-</div>
-```
+The control adds classes to the parent element while there is more content to scroll to: `scroll-before` when it is scrolled away from the start, `scroll-after` when it is not at the end. The tabs use them to show the arrows at either side. The `scroll-active-before` and `scroll-active-after` classes are added when the element with the `active` class is scrolled out of view.
 
-### Config attributes
+When a drag ends on a link inside the element, the link is not followed. Dragging is not started from inputs, selects and textareas.
 
-- `data-no-drag-support` — disables drag support, leaving only mouse wheel support
-- `data-use-native-drag` — enables native CSS scroll via "mobile" on the HTML tag
-- `data-vertical` — enables vertical scrolling mode
+## Vertical Scrolling
 
-## Usage with jQuery API
+Set `data-vertical="true"` to scroll up and down. In this mode the mouse wheel never scrolls the page once the element reaches its start or end.
+
+    <div data-control="drag-scroll" data-vertical="true" style="height: 150px; overflow: hidden">
+        <ul class="list-group">
+            <li class="list-group-item">Order #1042, paid</li>
+            <li class="list-group-item">Order #1041, shipped</li>
+            <li class="list-group-item">Order #1040, shipped</li>
+            <li class="list-group-item">Order #1039, refunded</li>
+            <li class="list-group-item">Order #1038, shipped</li>
+            <li class="list-group-item">Order #1037, shipped</li>
+            <li class="list-group-item">Order #1036, cancelled</li>
+            <li class="list-group-item">Order #1035, shipped</li>
+        </ul>
+    </div>
+
+## Data Attributes
+
+The control reads these attributes when it starts. Their value must be `true` to turn them on.
+
+| Attribute | Description |
+|---|---|
+| `data-vertical` | Scrolls vertically instead of horizontally. |
+| `data-no-drag-support` | Turns dragging off, leaving the mouse wheel and touch. |
+| `data-use-native-drag` | Adds the `is-native-drag` class, so the element's CSS can let the browser scroll it. When the `html` element has the `mobile` class, touch dragging is left to the browser too. |
+
+## JavaScript API
+
+The `dragScroll()` jQuery method gives an element drag scrolling with more options, and calls its methods. The `scroll-before` and `scroll-after` classes are added to the element itself unless `scrollClassContainer` says otherwise.
 
 ```js
-// Initialize
-$('#scrollExample').dragScroll({
-    vertical: false,
-    useDrag: true,
-    useScroll: true,
-    useNative: false,
-    useComboScroll: true,
-    scrollClassContainer: '#parent',
-    noOverScroll: false
+$('#toolbar').dragScroll({
+    scrollClassContainer: '#toolbarWrapper',
+    dragSelector: '.toolbar-item'
 });
 
-// Methods
-$('#scrollExample').dragScroll('goToElement', $targetElement);
-$('#scrollExample').dragScroll('goToStart');
-$('#scrollExample').dragScroll('pause');
-$('#scrollExample').dragScroll('resume');
-$('#scrollExample').dragScroll('dispose');
+$('#toolbar').dragScroll('goToElement', $('#toolbar .active'));
 ```
 
 ### Options
 
-- `vertical` — scroll direction is vertical (default: `false`)
-- `useDrag` — allow dragging (default: `true`)
-- `useScroll` — allow mouse wheel scrolling (default: `true`)
-- `useNative` — use native CSS scroll when HTML tag has "mobile" class (default: `false`)
-- `useComboScroll` — horizontal scroll acts as vertical and vice versa (default: `true`)
-- `scrollClassContainer` — element or selector to apply `scroll-before` / `scroll-after` CSS classes
-- `scrollMarkerContainer` — element or selector to inject scroll marker spans
-- `dragSelector` — restrict drag events to this selector
-- `scrollSelector` — restrict scroll events to this selector
-- `noOverScroll` — prevent scroll events from bubbling when at boundary (default: `false`)
-- `noScrollClasses` — disable scroll class management (default: `false`)
-- `dragClass` — class added to body during drag (default: `'drag'`)
-- `start` — callback when drag starts
-- `drag` — callback when dragging
-- `stop` — callback when drag ends
+| Option | Description |
+|---|---|
+| `vertical` | Scrolls vertically. Default: `false`. |
+| `useDrag` | Scrolls by dragging with the mouse. Default: `true`. |
+| `useScroll` | Scrolls with the mouse wheel. Default: `true`. |
+| `useComboScroll` | Lets a vertical wheel scroll a horizontal element, and the other way around. Default: `true`. |
+| `useNative` | Leaves touch dragging to the browser when the `html` element has the `mobile` class. Default: `false`. |
+| `noOverScroll` | Stops the mouse wheel from scrolling the page when the element is at its start or end. Default: `false`. |
+| `dragSelector` | Only starts dragging from elements that match this selector. |
+| `scrollSelector` | Only scrolls with the mouse wheel over elements that match this selector. |
+| `scrollClassContainer` | The element, or a selector for it, that gets the `scroll-before` and `scroll-after` classes. Default: the element itself. |
+| `scrollMarkerContainer` | The element, or a selector for it, to add two `span.scroll-marker` elements to, with the classes `before` and `after`, for styling scroll indicators. |
+| `noScrollClasses` | Does not add the scroll classes. Default: `false`. |
+| `dragClass` | The class added to the `body` element while dragging. Default: `drag`. |
+| `start` | A function called when dragging starts. |
+| `drag` | A function called while dragging or scrolling with the wheel. |
+| `stop` | A function called when dragging stops. |
 
-### Events
+### Methods
 
-- `start.oc.dragScroll` — fired on the element when dragging begins
-- `drag.oc.dragScroll` — fired on the element during drag or scroll
-- `stop.oc.dragScroll` — fired on the element when dragging ends
+Call a method by passing its name and arguments to `dragScroll()`.
 
-## Example
+| Method | Description |
+|---|---|
+| `goToStart` | Scrolls to the start. |
+| `goToElement` | Scrolls with an animation until an element inside is in view. Takes the element, an optional function to call when done, and optional jQuery animation options. |
+| `fixScrollClasses` | Updates the scroll classes, for example after content is added. |
+| `pause` | Stops dragging and wheel scrolling. |
+| `resume` | Starts dragging and wheel scrolling again. |
+| `dispose` | Removes drag scrolling from the element. |
 
-```html
-<div id="scrollExample" style="width: 100%; height: 50px; overflow: hidden;">
-    <div style="height: 50px; width: 5000px;
-        background-image: linear-gradient(90deg, gray, white, gray);
-        background-size: 500px 50px;">
-    </div>
-</div>
+The `isStart` and `isEnd` methods return whether the element is scrolled to its start or end. Call them on the instance, stored in the element's `oc.dragScroll` data for the jQuery method, or as the `instance` property of the control for `data-control="drag-scroll"`.
 
-<script>
-    $('#scrollExample').dragScroll();
-</script>
+```js
+$('#toolbar').data('oc.dragScroll').isEnd();
+
+oc.fetchControl(element, 'drag-scroll').instance.isEnd();
 ```
+
+## Events
+
+These jQuery events are triggered on the element.
+
+| Event | Description |
+|---|---|
+| `start.oc.dragScroll` | Dragging has started. |
+| `drag.oc.dragScroll` | The element was dragged or scrolled with the wheel. |
+| `stop.oc.dragScroll` | Dragging has stopped. |

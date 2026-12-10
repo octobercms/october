@@ -265,8 +265,9 @@ div.control-popover {
                     color: #fff;
                 }
 
+                /* As Bootstrap's btn-close-white */
                 .btn-close {
-                    filter: var(--bs-btn-close-white-filter);
+                    --bs-btn-close-filter: invert(1) grayscale(100%) brightness(200%);
                 }
             }
         }

@@ -14,8 +14,12 @@
     text-align: left;
     z-index: @zindex-loader;
 
+    // The span is the slot that places the loader, the ring is drawn
+    // smaller in its center, as the full ring reads larger than its size
     > span {
         --loader-size: 40px;
+        --loader-ring: calc(var(--loader-size) * .6 + 4px);
+        --loader-border: 3px;
         position: absolute;
         width: var(--loader-size);
         height: var(--loader-size);
@@ -23,10 +27,19 @@
         margin-top: calc(var(--loader-size) / -2);
         left: 0;
         display: block;
-        border: 3px solid var(--oc-primary-border);
-        border-top-color: var(--oc-accent);
-        border-radius: 50%;
-        animation: spin 0.8s linear infinite;
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: var(--loader-ring);
+            height: var(--loader-ring);
+            border: var(--loader-border) solid var(--oc-primary-border);
+            border-top-color: var(--oc-accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
     }
 
     &.is-transparent {
@@ -62,7 +75,7 @@
 
 .loading-indicator.is-opaque,
 .loading-indicator-container.is-opaque .loading-indicator {
-    > span {
+    > span::before {
         background-color: var(--bs-body-bg);
         border-color: var(--oc-primary-border);
         border-top-color: var(--oc-accent);
@@ -81,7 +94,7 @@
     font-size: 11px;
     > span {
         --loader-size: 20px;
-        border-width: 2px;
+        --loader-border: 2px;
     }
 }
 
@@ -130,12 +143,12 @@
 
     > span {
         --loader-size: 23px;
+        --loader-border: 2px;
         padding: 0;
         margin: 0;
         left: auto;
         right: 7px;
         top: 6px;
-        border-width: 2px;
     }
 }
 

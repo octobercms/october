@@ -36,53 +36,112 @@ trait ValidatesExternalImages
      */
     protected function validateExternalImageHost(string $url): bool
     {
+        return (bool) $this->resolveExternalImageHost($url);
+    }
+
+    /**
+     * resolveExternalImageHost returns the validated addresses the URL may be fetched
+     * from, one per IP family with IPv4 first, or none when the URL is rejected
+     */
+    protected function resolveExternalImageHost(string $url): array
+    {
         $parts = parse_url($url);
         if (!$parts || !isset($parts['scheme'], $parts['host'])) {
-            return false;
+            return [];
         }
 
         if (!in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
-            return false;
+            return [];
         }
 
         // parse_url returns IPv6 literals wrapped in brackets, e.g. [::1]
         $host = trim($parts['host'], '[]');
 
         if (!$this->isCanonicalHost($host)) {
-            return false;
+            return [];
         }
 
-        $ips = [];
-        if (filter_var($host, FILTER_VALIDATE_IP)) {
-            $ips[] = $host;
-        }
-        else {
-            $records = @dns_get_record($host, DNS_A | DNS_AAAA);
-            if (is_array($records)) {
-                foreach ($records as $record) {
-                    $ips[] = $record['ip'] ?? $record['ipv6'] ?? null;
-                }
-            }
-        }
-
-        $ips = array_filter($ips);
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : $this->lookupExternalImageHost($host);
         if (empty($ips)) {
-            return false;
+            return [];
         }
 
         foreach ($ips as $ip) {
             // Unwrap IPv4-mapped IPv6 so FILTER_FLAG_NO_PRIV_RANGE/NO_RES_RANGE apply to the embedded IPv4
             $normalized = $this->normalizeIpForRangeCheck($ip);
             if ($normalized === null) {
-                return false;
+                return [];
             }
 
             if (!filter_var($normalized, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-                return false;
+                return [];
             }
         }
 
-        return true;
+        $ipv4 = array_filter($ips, fn($ip) => (bool) filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4));
+        $ipv6 = array_diff($ips, $ipv4);
+
+        return array_merge(array_slice($ipv4, 0, 1), array_slice($ipv6, 0, 1));
+    }
+
+    /**
+     * lookupExternalImageHost returns the A and AAAA addresses for a host name
+     */
+    protected function lookupExternalImageHost(string $host): array
+    {
+        $ips = [];
+
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+        if (is_array($records)) {
+            foreach ($records as $record) {
+                $ips[] = $record['ip'] ?? $record['ipv6'] ?? null;
+            }
+        }
+
+        return array_values(array_filter($ips));
+    }
+
+    /**
+     * fetchExternalImage downloads the URL from its validated addresses, so the
+     * host name is never resolved a second time
+     */
+    protected function fetchExternalImage(string $url, array $addresses): string
+    {
+        foreach ($addresses as $address) {
+            [$requestUrl, $options] = $this->makeExternalImageRequest($url, $address);
+
+            $contents = @file_get_contents($requestUrl, false, stream_context_create($options));
+            if ($contents !== false) {
+                return $contents;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * makeExternalImageRequest returns the URL and stream options that connect to the
+     * given address while sending the original host name
+     */
+    protected function makeExternalImageRequest(string $url, string $address): array
+    {
+        $options = ['http' => ['timeout' => 5, 'follow_location' => 0]];
+
+        $parts = parse_url($url);
+        $host = $parts['host'];
+        if (filter_var(trim($host, '[]'), FILTER_VALIDATE_IP)) {
+            return [$url, $options];
+        }
+
+        $auth = isset($parts['user']) ? $parts['user'] . (isset($parts['pass']) ? ':' . $parts['pass'] : '') . '@' : '';
+        $port = isset($parts['port']) ? ':' . $parts['port'] : '';
+        $query = isset($parts['query']) ? '?' . $parts['query'] : '';
+        $address = str_contains($address, ':') ? '[' . $address . ']' : $address;
+
+        $options['http']['header'] = 'Host: ' . $host . $port;
+        $options['ssl']['peer_name'] = $host;
+
+        return [$parts['scheme'] . '://' . $auth . $address . $port . ($parts['path'] ?? '/') . $query, $options];
     }
 
     /**

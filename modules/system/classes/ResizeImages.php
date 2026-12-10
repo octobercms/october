@@ -203,14 +203,12 @@ class ResizeImages
             if (!$this->validateExternalImageUrl($realSourcePath)) {
                 Log::warning("Blocked external image with invalid extension: {$realSourcePath}");
             }
-            elseif (!$this->validateExternalImageHost($realSourcePath)) {
+            elseif (!$addresses = $this->resolveExternalImageHost($realSourcePath)) {
                 Log::warning("Blocked external image with disallowed scheme or host: {$realSourcePath}");
             }
             else {
                 try {
-                    $contents = @file_get_contents($realSourcePath, false, stream_context_create([
-                        'http' => ['timeout' => 5, 'follow_location' => 0],
-                    ]));
+                    $contents = $this->fetchExternalImage($realSourcePath, $addresses);
 
                     // Validate MIME type of fetched content
                     if ($this->validateImageContents($contents)) {

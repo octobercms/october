@@ -134,6 +134,45 @@ class ThemeDataTest extends TestCase
         $this->assertNull(Cache::get(ThemeData::getCacheKey('test')));
     }
 
+    public function testSaveRefreshesThemeDataInstance()
+    {
+        $theme = Theme::load('test');
+        $themeData = ThemeData::forTheme($theme);
+        $themeData->position = 'top';
+        $themeData->save();
+
+        // Save a separately fetched record, as the theme options form does
+        $record = ThemeData::where('theme', 'test')->first();
+        $record->position = 'left';
+        $record->save();
+
+        $this->assertEquals('left', ThemeData::forTheme($theme)->position);
+    }
+
+    public function testDeleteForgetsThemeDataInstance()
+    {
+        $theme = Theme::load('test');
+        $themeData = ThemeData::forTheme($theme);
+        $themeData->position = 'top';
+        $themeData->save();
+
+        $themeData->delete();
+
+        $fresh = ThemeData::forTheme($theme);
+        $this->assertNotSame($themeData, $fresh);
+        $this->assertTrue($fresh->exists);
+    }
+
+    public function testClearInternalCacheForgetsInstances()
+    {
+        $theme = Theme::load('test');
+        $themeData = ThemeData::forTheme($theme);
+
+        ThemeData::clearInternalCache();
+
+        $this->assertNotSame($themeData, ThemeData::forTheme($theme));
+    }
+
     public function testLegacyCachedModelIsIgnored()
     {
         $theme = Theme::load('test');

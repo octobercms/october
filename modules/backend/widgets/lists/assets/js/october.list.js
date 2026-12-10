@@ -221,6 +221,31 @@
         return this;
     }
 
+    // LIST WIDGET CONTROL
+    // =================
+
+    /*
+     * oc.fetchControl(element, 'listwidget') returns the list's control, with the checked
+     * records, eg: oc.fetchControl(listElement, 'listwidget').getChecked()
+     */
+    oc.registerControl('listwidget', class extends oc.ControlBase {
+        getAllChecked() {
+            return $(this.element).listWidget('getAllChecked');
+        }
+
+        getChecked() {
+            return $(this.element).listWidget('getChecked');
+        }
+
+        getUnchecked() {
+            return $(this.element).listWidget('getUnchecked');
+        }
+
+        toggleChecked(el) {
+            $(this.element).listWidget('toggleChecked', el);
+        }
+    });
+
     // LIST WIDGET HELPERS
     // =================
 
@@ -228,10 +253,12 @@
         $.oc = {};
     }
 
+    // @deprecated use oc.fetchControl(el, 'listwidget').toggleChecked(el)
     $.oc.listToggleChecked = function(el) {
         $(el).closest('.control-list').listWidget('toggleChecked', el);
     }
 
+    // @deprecated use oc.fetchControl(el, 'listwidget').getChecked()
     $.oc.listGetChecked = function(el) {
         return $(el).closest('.control-list').listWidget('getChecked');
     }

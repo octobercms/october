@@ -150,12 +150,13 @@
     }
 }
 
-.tickLabel, .flot-tick-label {
+// The line chart's legend labels too, Flot colors them with the grid color, which is the background
+.tickLabel, .flot-tick-label, .legendLabel {
     color: #545454;
 }
 
 [data-bs-theme="dark"] {
-    .tickLabel, .flot-tick-label {
+    .tickLabel, .flot-tick-label, .legendLabel {
         color: #e0e0e0;
     }
 }

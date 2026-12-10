@@ -6,11 +6,11 @@
             }
 
             &:after {
-                --custom-select-loader-size: 17px;
+                --custom-select-loader-size: 14px;
                 content: '';
                 position: absolute;
                 top: 50%;
-                right: 10px;
+                right: 11.5px;
                 width: var(--custom-select-loader-size);
                 height: var(--custom-select-loader-size);
                 margin-top: calc(var(--custom-select-loader-size) / -2);

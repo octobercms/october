@@ -86,13 +86,11 @@ export default {
             // It works for CMS page layouts where we get null
             // as an input value but want to return an empty string
             // if the empty value is selected.
-            if (value === null) {
+            if (value === null || value === undefined) {
                 value = '';
             }
 
-            if (value !== undefined) {
-                this.selectedValue = this.findOptionByValue(value);
-            }
+            this.selectedValue = this.findOptionByValue(value);
         },
 
         dynamicOptionsLoaded: function dynamicOptionsLoaded(data) {

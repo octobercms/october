@@ -1,0 +1,10 @@
+description = "Throws from its code section"
+
+[October\Tester\Components\MainMenu partialMenu]
+==
+function onStart()
+{
+    throw new \ApplicationException('Partial failed');
+}
+==
+<p>Never rendered</p>

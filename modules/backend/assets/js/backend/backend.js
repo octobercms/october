@@ -67,11 +67,15 @@ function registerBackendServiceWorker(workerUrl, scope) {
 
 // Path helpers
 //
+if (window.oc === undefined) {
+    window.oc = {};
+}
+
 if ($.oc === undefined) {
     $.oc = {};
 }
 
-$.oc.backendUrl = function(url) {
+oc.backendUrl = function(url) {
     var backendBasePath = $('meta[name="backend-base-path"]').attr('content');
 
     if (!backendBasePath) {
@@ -97,7 +101,7 @@ $.oc.backendCalculateTopContainerOffset = function() {
 
 // String escape
 //
-$.oc.escapeHtmlString = function(string) {
+oc.escapeHtmlString = function(string) {
     var htmlEscapes = {
             '&': '&amp;',
             '<': '&lt;',
@@ -116,10 +120,15 @@ $.oc.escapeHtmlString = function(string) {
 // Touch Detection
 // Returns true only for pure touch devices (no mouse), false for hybrid devices like touch laptops
 //
-$.oc.isTouchEnabled = function() {
+oc.isTouchEnabled = function() {
     return window.matchMedia('(pointer: coarse)').matches &&
         !window.matchMedia('(pointer: fine)').matches;
 }
+
+// @deprecated
+$.oc.backendUrl = oc.backendUrl;
+$.oc.escapeHtmlString = oc.escapeHtmlString;
+$.oc.isTouchEnabled = oc.isTouchEnabled;
 
 // Tooltips
 //

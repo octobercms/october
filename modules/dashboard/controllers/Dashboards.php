@@ -113,7 +113,6 @@ class Dashboards extends Controller
 
         if ($model->is_system) {
             $form->getField('code')->disabled();
-            $form->getField('is_global')->disabled();
         }
         else {
             $form->getField('_system_definition_hint')->hidden();
@@ -148,7 +147,7 @@ class Dashboards extends Controller
             $query->applyCreatedUserOrSystem();
         }
         else {
-            $query->where('created_user_id', $this->user->id);
+            $query->where('created_user_id', $this->user->id)->where('is_system', false);
         }
     }
 

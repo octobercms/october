@@ -2,6 +2,21 @@
     background: @dropdown-bg;
 
     li a {
+        display: block;
         padding: 3px 12px;
+        color: var(--bs-dropdown-link-color);
+        text-decoration: none;
+        white-space: nowrap;
+
+        &:hover {
+            color: var(--bs-dropdown-link-hover-color);
+            background-color: var(--bs-dropdown-link-hover-bg);
+        }
+    }
+
+    // The item chosen with the arrow keys
+    li.active > a {
+        color: var(--bs-dropdown-link-active-color);
+        background-color: var(--bs-dropdown-link-active-bg);
     }
 }

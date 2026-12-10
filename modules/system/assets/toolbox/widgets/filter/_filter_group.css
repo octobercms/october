@@ -77,8 +77,9 @@
                 padding: 7px;
 
                 > span {
-                    --loader-size: 20px;
+                    --loader-size: 16px;
                     display: block;
+                    margin: 2px;
                     width: var(--loader-size);
                     height: var(--loader-size);
                     border: 2px solid var(--oc-primary-border);

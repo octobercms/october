@@ -68,7 +68,7 @@ class ThemeData extends Model
     public $translatable = [];
 
     /**
-     * @var ThemeData instances of cached objects
+     * @var array instances of cached objects
      */
     protected static $instances = [];
 
@@ -202,11 +202,21 @@ class ThemeData extends Model
     }
 
     /**
-     * clearCache forgets the stored query result
+     * clearCache forgets the stored query result and the instances held in memory
      */
     public function clearCache($dirName)
     {
         Cache::forget(static::getCacheKey($dirName));
+
+        static::clearInternalCache();
+    }
+
+    /**
+     * clearInternalCache forgets the instances held in memory
+     */
+    public static function clearInternalCache()
+    {
+        self::$instances = [];
     }
 
     /**

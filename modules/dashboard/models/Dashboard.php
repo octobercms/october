@@ -171,7 +171,7 @@ class Dashboard extends Model
                 return true;
             }
 
-            if ($dashboard->created_user_id === $user?->id) {
+            if (!$dashboard->is_system && $dashboard->created_user_id === $user?->id) {
                 return false;
             }
 

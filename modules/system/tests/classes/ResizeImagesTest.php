@@ -87,6 +87,81 @@ class ResizeImagesTest extends TestCase
         }
     }
 
+    public function testFetchIsPinnedToTheValidatedAddress()
+    {
+        // The second answer is what a rebinding host would return to a later lookup
+        $resizer = $this->makeResizerWithAnswers([['93.184.216.34'], ['127.0.0.1']]);
+        $url = 'http://rebind.example.test:9999/secret.png?v=1';
+
+        $addresses = self::callProtectedMethod($resizer, 'resolveExternalImageHost', [$url]);
+        $this->assertSame(['93.184.216.34'], $addresses);
+
+        [$requestUrl, $options] = self::callProtectedMethod($resizer, 'makeExternalImageRequest', [$url, $addresses[0]]);
+
+        $this->assertSame('http://93.184.216.34:9999/secret.png?v=1', $requestUrl);
+        $this->assertSame('Host: rebind.example.test:9999', $options['http']['header']);
+        $this->assertSame(0, $options['http']['follow_location']);
+        $this->assertSame(['rebind.example.test'], $resizer->lookups);
+    }
+
+    public function testPinnedHttpsRequestVerifiesTheOriginalHostName()
+    {
+        $resizer = $this->makeResizerWithAnswers([]);
+
+        [$requestUrl, $options] = self::callProtectedMethod($resizer, 'makeExternalImageRequest', [
+            'https://user:secret@cdn.example.test/img/photo.jpg',
+            '2606:2800:220:1:248:1893:25c8:1946',
+        ]);
+
+        $this->assertSame('https://user:secret@[2606:2800:220:1:248:1893:25c8:1946]/img/photo.jpg', $requestUrl);
+        $this->assertSame('Host: cdn.example.test', $options['http']['header']);
+        $this->assertSame('cdn.example.test', $options['ssl']['peer_name']);
+    }
+
+    public function testLiteralAddressUrlIsFetchedUnchanged()
+    {
+        $resizer = $this->makeResizerWithAnswers([]);
+        $url = 'https://93.184.216.34/img.jpg';
+
+        $this->assertSame(['93.184.216.34'], self::callProtectedMethod($resizer, 'resolveExternalImageHost', [$url]));
+
+        [$requestUrl, $options] = self::callProtectedMethod($resizer, 'makeExternalImageRequest', [$url, '93.184.216.34']);
+
+        $this->assertSame($url, $requestUrl);
+        $this->assertArrayNotHasKey('header', $options['http']);
+        $this->assertSame([], $resizer->lookups);
+    }
+
+    public function testHostWithAnyPrivateAnswerIsRejected()
+    {
+        $resizer = $this->makeResizerWithAnswers([
+            ['93.184.216.34', '10.0.0.5'],
+            ['93.184.216.34', '::ffff:127.0.0.1'],
+        ]);
+
+        $this->assertSame([], self::callProtectedMethod($resizer, 'resolveExternalImageHost', ['http://mixed.example.test/img.jpg']));
+        $this->assertFalse(self::callProtectedMethod($resizer, 'validateExternalImageHost', ['http://mixed.example.test/img.jpg']));
+    }
+
+    public function testUnresolvedHostIsRejected()
+    {
+        $resizer = $this->makeResizerWithAnswers([[]]);
+
+        $this->assertSame([], self::callProtectedMethod($resizer, 'resolveExternalImageHost', ['http://missing.example.test/img.jpg']));
+    }
+
+    public function testResolvedAddressesAreOnePerFamilyWithIpv4First()
+    {
+        $resizer = $this->makeResizerWithAnswers([
+            ['2606:2800:220:1:248:1893:25c8:1946', '93.184.216.34', '93.184.216.35', '2606:2800:220:1:248:1893:25c8:1947'],
+        ]);
+
+        $this->assertSame(
+            ['93.184.216.34', '2606:2800:220:1:248:1893:25c8:1946'],
+            self::callProtectedMethod($resizer, 'resolveExternalImageHost', ['https://dual.example.test/img.jpg'])
+        );
+    }
+
     public function testResetCacheInvalidatesForAllInstances()
     {
         $info = ['version' => 'abc-1', 'path' => '/tmp/source.jpg', 'extension' => 'jpg'];
@@ -120,6 +195,28 @@ class ResizeImagesTest extends TestCase
 
         $this->assertNull(Cache::get($legacyKey));
         $this->assertNull(Cache::get('resizer.index'));
+    }
+
+    /**
+     * makeResizerWithAnswers returns a resizer whose DNS lookups return the given answers in order
+     */
+    protected function makeResizerWithAnswers(array $answers): ResizeImages
+    {
+        $resizer = new class extends ResizeImages {
+            public array $answers = [];
+            public array $lookups = [];
+
+            protected function lookupExternalImageHost(string $host): array
+            {
+                $this->lookups[] = $host;
+
+                return array_shift($this->answers) ?? [];
+            }
+        };
+
+        $resizer->answers = $answers;
+
+        return $resizer;
     }
 
     /**

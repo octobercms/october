@@ -15,6 +15,7 @@ use Cms\Helpers\Component as ComponentHelpers;
 use System\Helpers\View as ViewHelper;
 use October\Rain\Parse\Bracket as TextParser;
 use Exception;
+use Throwable;
 
 /**
  * HasRenderers
@@ -157,104 +158,115 @@ trait HasRenderers
         }
 
         $vars = $this->vars;
+        $componentContext = $this->componentContext;
+        $isStacked = false;
         $this->vars = array_merge($this->vars, $parameters);
 
-        /**
-         * @event cms.page.beforeRenderPartial
-         * Provides an opportunity to manipulate the name of the partial being rendered before it renders
-         *
-         * Example usage:
-         *
-         *     Event::listen('cms.page.beforeRenderPartial', function ((\Cms\Classes\Controller) $controller, (string) $partialName) {
-         *         return Cms\Classes\Partial::loadCached($theme, 'custom-partial-name');
-         *     });
-         *
-         * Or
-         *
-         *     $controller->bindEvent('page.beforeRenderPartial', function ((string) $partialName) {
-         *         return Cms\Classes\Partial::loadCached($theme, 'custom-partial-name');
-         *     });
-         *
-         */
-        if ($event = $this->fireSystemEvent('cms.page.beforeRenderPartial', [$name])) {
-            $partial = $event;
-        }
-        else {
-            $partial = $this->loadPartialObject($name, $throwException);
-        }
-
-        if ($partial === false) {
-            if ($throwException) {
-                throw new CmsException(Lang::get('cms::lang.partial.not_found_name', ['name'=>$name]));
+        try {
+            /**
+             * @event cms.page.beforeRenderPartial
+             * Provides an opportunity to manipulate the name of the partial being rendered before it renders
+             *
+             * Example usage:
+             *
+             *     Event::listen('cms.page.beforeRenderPartial', function ((\Cms\Classes\Controller) $controller, (string) $partialName) {
+             *         return Cms\Classes\Partial::loadCached($theme, 'custom-partial-name');
+             *     });
+             *
+             * Or
+             *
+             *     $controller->bindEvent('page.beforeRenderPartial', function ((string) $partialName) {
+             *         return Cms\Classes\Partial::loadCached($theme, 'custom-partial-name');
+             *     });
+             *
+             */
+            if ($event = $this->fireSystemEvent('cms.page.beforeRenderPartial', [$name])) {
+                $partial = $event;
             }
             else {
-                return false;
+                $partial = $this->loadPartialObject($name, $throwException);
             }
-        }
 
-        // Run functions for CMS partials only (Cms\Classes\Partial)
-        if ($partial instanceof Partial) {
-            if (!$this->partialStack) {
-                $this->partialStack = new PartialStack;
-            }
-            $this->partialStack->stackPartial();
-
-            foreach ($partial->settings['components'] as $component => $properties) {
-                // Do not inject the viewBag component to the environment.
-                // Not sure if they're needed there by the requirements,
-                // but there were problems with array-typed properties used by Static Pages
-                // snippets and parseRouteParamsOnComponent(). --ab
-                // @deprecated check if this is still needed --sg
-                if ($component === 'viewBag') {
-                    continue;
+            if ($partial === false) {
+                if ($throwException) {
+                    throw new CmsException(Lang::get('cms::lang.partial.not_found_name', ['name'=>$name]));
                 }
-
-                [$componentName, $alias] = strpos($component, ' ')
-                    ? explode(' ', $component)
-                    : [$component, $component];
-
-                $this->addPartialComponent($partial, $parameters, $componentName, $alias, $properties);
-            }
-
-            CmsException::mask($this->page, 300);
-            $parser = new CodeParser($partial);
-            $partialObj = $parser->source($this->page, $this->layout, $this);
-            $this->partialStack->addPartialObj($partialObj);
-            CmsException::unmask();
-
-            CmsException::mask($partial, 300);
-            $partialObj->onStart();
-            $partial->runComponents();
-            $partialObj->onEnd();
-            CmsException::unmask();
-        }
-
-        // This call intentionally placed after the lifecycle events to mimic
-        // the page action call found in backend ajax. Often we will want the
-        // state accessible after everything runs, instead of reverting state
-        if ($this->partialWatcher && $this->partialWatcher->isWatchingHandler($name)) {
-            try {
-                if ($result = $this->runAjaxHandler($this->getAjaxHandler())) {
-                    $this->partialWatcher->setHandlerResponse($result);
+                else {
+                    return false;
                 }
             }
-            catch (Exception $ex) {
-                $this->partialWatcher->setHandlerException($ex);
+
+            // Run functions for CMS partials only (Cms\Classes\Partial)
+            if ($partial instanceof Partial) {
+                if (!$this->partialStack) {
+                    $this->partialStack = new PartialStack;
+                }
+                $this->partialStack->stackPartial();
+                $isStacked = true;
+
+                foreach ($partial->settings['components'] as $component => $properties) {
+                    // Do not inject the viewBag component to the environment.
+                    // Not sure if they're needed there by the requirements,
+                    // but there were problems with array-typed properties used by Static Pages
+                    // snippets and parseRouteParamsOnComponent(). --ab
+                    // @deprecated check if this is still needed --sg
+                    if ($component === 'viewBag') {
+                        continue;
+                    }
+
+                    [$componentName, $alias] = strpos($component, ' ')
+                        ? explode(' ', $component)
+                        : [$component, $component];
+
+                    $this->addPartialComponent($partial, $parameters, $componentName, $alias, $properties);
+                }
+
+                CmsException::mask($partial, 300);
+                $parser = new CodeParser($partial);
+                $partialObj = $parser->source($this->page, $this->layout, $this);
+                $this->partialStack->addPartialObj($partialObj);
+                CmsException::unmask();
+
+                CmsException::mask($partial, 300);
+                $partialObj->onStart();
+                $partial->runComponents();
+                $partialObj->onEnd();
+                CmsException::unmask();
             }
+
+            // This call intentionally placed after the lifecycle events to mimic
+            // the page action call found in backend ajax. Often we will want the
+            // state accessible after everything runs, instead of reverting state
+            if ($this->partialWatcher && $this->partialWatcher->isWatchingHandler($name)) {
+                try {
+                    if ($result = $this->runAjaxHandler($this->getAjaxHandler())) {
+                        $this->partialWatcher->setHandlerResponse($result);
+                    }
+                }
+                catch (Exception $ex) {
+                    $this->partialWatcher->setHandlerException($ex);
+                }
+            }
+
+            // Render the partial
+            CmsException::mask($partial, 400);
+            $this->loader->setObject($partial);
+            $template = $this->twig->load($partial->getFilePath());
+            $partialContent = $template->render(array_merge($this->vars, $parameters));
+            CmsException::unmask();
         }
-
-        // Render the partial
-        CmsException::mask($partial, 400);
-        $this->loader->setObject($partial);
-        $template = $this->twig->load($partial->getFilePath());
-        $partialContent = $template->render(array_merge($this->vars, $parameters));
-        CmsException::unmask();
-
-        if ($partial instanceof Partial) {
-            $this->partialStack->unstackPartial();
+        catch (Throwable $ex) {
+            // Masks stay in place so the error page names the file that failed
+            $this->componentContext = $componentContext;
+            throw $ex;
         }
+        finally {
+            if ($isStacked) {
+                $this->partialStack->unstackPartial();
+            }
 
-        $this->vars = $vars;
+            $this->vars = $vars;
+        }
 
         /**
          * @event cms.page.renderPartial

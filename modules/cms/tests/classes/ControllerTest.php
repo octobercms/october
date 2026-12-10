@@ -2,7 +2,9 @@
 
 use Cms\Classes\Theme;
 use Cms\Classes\Controller;
+use Cms\Classes\CmsException;
 use October\Rain\Halcyon\Model;
+use October\Rain\Exception\ErrorHandler;
 
 class ControllerTest extends TestCase
 {
@@ -28,6 +30,18 @@ class ControllerTest extends TestCase
     protected function normalizeLineEndings($string)
     {
         return str_replace("\r\n", "\n", $string);
+    }
+
+    /**
+     * removeExceptionMasks left behind by a template that threw an exception
+     */
+    protected function removeExceptionMasks()
+    {
+        $activeMask = new ReflectionProperty(ErrorHandler::class, 'activeMask');
+
+        while ($activeMask->getValue() !== null) {
+            CmsException::unmask();
+        }
     }
 
     public function testThemeUrl()
@@ -208,6 +222,105 @@ class ControllerTest extends TestCase
         $theme = Theme::load('test');
         $controller = new Controller($theme);
         $response = $controller->run('/no-partial')->getContent();
+    }
+
+    public function testClearInternalCacheForgetsController()
+    {
+        $controller = new Controller(Theme::load('test'));
+        $this->assertSame($controller, Controller::getController());
+
+        Controller::clearInternalCache();
+
+        $this->assertNull(Controller::getController());
+    }
+
+    public function testPartialErrorRestoresControllerState()
+    {
+        $controller = new Controller(Theme::load('test'));
+        $controller->run('/with-partials');
+        $vars = $controller->vars;
+
+        try {
+            $controller->renderPartial('throws-error', ['color' => 'red']);
+            $this->fail('The partial should throw an exception');
+        }
+        catch (ApplicationException $ex) {
+            $this->assertEquals('Partial failed', $ex->getMessage());
+        }
+        finally {
+            $this->removeExceptionMasks();
+        }
+
+        // The failed partial and its components are off the stack and its parameters are gone
+        $this->assertNull($controller->getPartialObject());
+        $this->assertNull($controller->findComponentByName('partialMenu'));
+        $this->assertSame($vars, $controller->vars);
+    }
+
+    public function testPartialErrorRestoresComponentContext()
+    {
+        $controller = new Controller(Theme::load('test'));
+        $controller->run('/component-partial');
+        $this->assertNull(self::getProtectedProperty($controller, 'componentContext'));
+
+        try {
+            $controller->renderPartial('post::missing');
+            $this->fail('The partial should not be found');
+        }
+        catch (CmsException $ex) {
+            $this->assertStringContainsString('post::missing', $ex->getMessage());
+        }
+        finally {
+            $this->removeExceptionMasks();
+        }
+
+        $this->assertNull(self::getProtectedProperty($controller, 'componentContext'));
+    }
+
+    public function testComponentPartialKeepsComponentContext()
+    {
+        $controller = new Controller(Theme::load('test'));
+        $controller->run('/component-partial');
+
+        $controller->renderPartial('post::default');
+
+        // A later @partial resolves against the component of the last aliased partial
+        $this->assertSame(
+            $controller->findComponentByName('post'),
+            self::getProtectedProperty($controller, 'componentContext')
+        );
+    }
+
+    public function testPartialNotFoundWithoutExceptionRestoresVars()
+    {
+        $controller = new Controller(Theme::load('test'));
+        $controller->run('/with-partials');
+        $vars = $controller->vars;
+
+        $this->assertFalse($controller->renderPartial('missing-partial', ['color' => 'red'], false));
+        $this->assertSame($vars, $controller->vars);
+    }
+
+    public function testPartialCodeErrorIsMaskedAsThePartial()
+    {
+        $controller = new Controller(Theme::load('test'));
+        $controller->run('/with-partials');
+        $mask = null;
+
+        try {
+            $controller->renderPartial('code-syntax-error');
+            $this->fail('The partial code should not parse');
+        }
+        catch (ParseError $ex) {
+            $mask = (new ReflectionProperty(ErrorHandler::class, 'activeMask'))->getValue();
+            $mask->setMask($ex);
+        }
+        finally {
+            $this->removeExceptionMasks();
+        }
+
+        $this->assertInstanceOf(CmsException::class, $mask);
+        $this->assertStringEndsWith('code-syntax-error.htm', $mask->getFile());
     }
 
     public function testPageLifeCycle()

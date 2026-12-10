@@ -204,7 +204,7 @@ class Page extends CmsCompoundObject
 
         if ($item->sites) {
             $sites = [];
-            if (Site::hasMultiSite()) {
+            if ($page && Site::hasMultiSite()) {
                 foreach (Site::listEnabled() as $site) {
                     $sites[] = [
                         'url' => Cms::siteUrl($page, $site),

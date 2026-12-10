@@ -53,4 +53,24 @@ class PartialStackTest extends TestCase
         $stack = new PartialStack;
         $this->assertNull($stack->getComponent('xxx'));
     }
+
+    public function testFindPartialByHandlerSkipsPartialsWithoutCode()
+    {
+        $partialObj = new class {
+            public function onSave()
+            {
+            }
+        };
+
+        $stack = new PartialStack;
+        $stack->stackPartial();
+        $stack->addPartialObj($partialObj);
+
+        // A partial has no code object until its code section is parsed
+        $stack->stackPartial();
+        $stack->stackPartial();
+
+        $this->assertSame($partialObj, $stack->findPartialByHandler('onSave'));
+        $this->assertNull($stack->findPartialByHandler('onMissing'));
+    }
 }

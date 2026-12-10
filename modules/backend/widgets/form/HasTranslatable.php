@@ -137,9 +137,7 @@ trait HasTranslatable
 
     /**
      * getTranslatableSites returns available sites for translation or currency
-     * override, excluding the current site. When a field is provided, the
-     * filter type is determined per-field: currency fields show sites with
-     * different currencies, while locale fields show sites with different locales.
+     * override, excluding the current site.
      */
     public function getTranslatableSites($model, $field = null)
     {
@@ -162,17 +160,30 @@ trait HasTranslatable
             );
         }
         else {
-            $currentSiteId = Site::getEditSiteId();
-            $sites = $sites->filter(fn($site) => $site->id != $currentSiteId);
+            $currentSite = Site::getEditSite();
+            $sites = $sites->filter(fn($site) => $site->id != $currentSite?->id);
 
-            // Multisite: only show sites where a linked record exists
+            // Multisite: only show sites where a linked record exists, within the
+            // edit site's group unless the model syncs records to all sites
             if ($model->isClassInstanceOf(\October\Contracts\Database\MultisiteInterface::class) && $model->isMultisiteEnabled()) {
+                if (!$model->methodExists('getMultisiteConfig') || $model->getMultisiteConfig('sync') !== 'all') {
+                    $sites = $sites->inGroup($currentSite?->group_id);
+                }
+
                 $sites = $sites->filter(fn($site) => $model->findForSite($site->id) !== null);
             }
-            // Translatable: only show sites with a different locale
+            // Translatable: show one site per other locale, since sites with the same
+            // locale share a translation, preferring sites in the edit site's group
             elseif ($model->isClassInstanceOf(\October\Contracts\Database\TranslatableInterface::class) && $model->isTranslatableEnabled()) {
-                $currentLocale = Site::getEditSite()->hard_locale ?? null;
-                $sites = $sites->filter(fn($site) => $site->hard_locale !== $currentLocale);
+                $sites = $sites->filter(fn($site) => $site->hard_locale !== $currentSite?->hard_locale);
+
+                $preferredIds = $sites
+                    ->sortBy(fn($site) => $site->group_id == $currentSite?->group_id ? 0 : 1)
+                    ->unique('hard_locale')
+                    ->pluck('id')
+                    ->all();
+
+                $sites = $sites->filter(fn($site) => in_array($site->id, $preferredIds));
             }
         }
 

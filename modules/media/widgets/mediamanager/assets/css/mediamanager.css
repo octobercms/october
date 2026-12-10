@@ -142,7 +142,7 @@
                 }
 
                 &[data-loading]:after {
-                    --loader-size: 28px;
+                    --loader-size: 21px;
                     content: '';
                     position: absolute;
                     top: 50%;
@@ -257,7 +257,7 @@
                 height: 165px;
 
                 &[data-loading]:after {
-                    --loader-size: 55px;
+                    --loader-size: 37px;
                 }
             }
 
@@ -334,7 +334,7 @@
             background: var(--oc-primary-border);
 
             &:after {
-                --loader-size: 62px;
+                --loader-size: 41px;
                 content: '';
                 position: absolute;
                 top: 50%;

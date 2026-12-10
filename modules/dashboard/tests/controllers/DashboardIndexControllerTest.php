@@ -1,5 +1,6 @@
 <?php
 
+use Backend\Models\UserRole;
 use Dashboard\Models\Dashboard;
 use Dashboard\Controllers\Index;
 
@@ -88,6 +89,46 @@ class DashboardIndexControllerTest extends PluginTestCase
 
         $this->assertContains('sales', $controller->vars['dashboards']->pluck('code')->all());
         $this->assertTrue($controller->dashHasDefinition('sales'));
+    }
+
+    /**
+     * testSystemDashboardFollowsAssignedRoles ensures a system dashboard without global access is listed only for its assigned roles, including for the user whose visit created it.
+     */
+    public function testSystemDashboardFollowsAssignedRoles()
+    {
+        $developerRole = UserRole::create(['name' => 'Dashboard Developers', 'code' => 'dashboard-developers']);
+        $editorRole = UserRole::create(['name' => 'Dashboard Editors', 'code' => 'dashboard-editors']);
+        $developer = $this->makeRoleUser(7, $developerRole);
+        $editor = $this->makeRoleUser(8, $editorRole);
+
+        $this->makeIndexController($editor)->index();
+
+        $dashboard = Dashboard::applyOwner(Index::class)->where('code', 'system')->first();
+        $dashboard->is_global = false;
+        $dashboard->roles = [$developerRole->id];
+        $dashboard->save();
+
+        $controller = $this->makeIndexController($developer);
+        $controller->index();
+
+        $this->assertContains('system', $controller->vars['dashboards']->pluck('code')->all());
+
+        $controller = $this->makeIndexController($editor);
+        $controller->index();
+
+        $this->assertNotContains('system', $controller->vars['dashboards']->pluck('code')->all());
+        $this->assertFalse((bool) $dashboard->fresh()->is_global);
+    }
+
+    /**
+     * makeRoleUser returns a user with dashboard access and the given role.
+     */
+    protected function makeRoleUser(int $id, UserRole $role): BackendUserFixture
+    {
+        $user = (new BackendUserFixture)->withPermission('dashboard');
+        $user->forceFill(['id' => $id, 'role_id' => $role->id]);
+
+        return $user;
     }
 
     /**

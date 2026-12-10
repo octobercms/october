@@ -59,6 +59,19 @@ class DashboardsControllerTest extends PluginTestCase
     }
 
     /**
+     * testSystemDashboardAccessIsEditable ensures the access settings of a system dashboard can be changed.
+     */
+    public function testSystemDashboardAccessIsEditable()
+    {
+        Dashboard::syncAll(Index::class, ['sales' => ['name' => 'Sales']]);
+
+        $form = $this->makeUpdateController(Dashboard::where('code', 'sales')->first())->formGetWidget();
+
+        $this->assertFalse((bool) $form->getField('is_global')->disabled);
+        $this->assertFalse((bool) $form->getField('roles')->hidden);
+    }
+
+    /**
      * testResetDefaultRestoresDefinitionSettings ensures resetting a system dashboard restores the settings seeded from its definition.
      */
     public function testResetDefaultRestoresDefinitionSettings()
@@ -140,6 +153,23 @@ class DashboardsControllerTest extends PluginTestCase
         request()->request->add(['sort_orders' => [$second->id, $first->id]]);
 
         $this->assertNull($controller->listBeforeReorder($first));
+    }
+
+    /**
+     * testManagerCannotManageSystemDashboardTheyCreated ensures a user without global management cannot manage a system dashboard synced by their visit.
+     */
+    public function testManagerCannotManageSystemDashboardTheyCreated()
+    {
+        $controller = $this->makeManagerController();
+        Dashboard::syncAll(Index::class, ['sales' => ['name' => 'Sales']]);
+        $this->makeOwnedDashboard('own-sales', 7);
+
+        $this->assertEquals(7, Dashboard::where('code', 'sales')->value('created_user_id'));
+
+        $query = Dashboard::query();
+        $controller->listExtendQuery($query);
+
+        $this->assertEquals(['own-sales'], $query->pluck('code')->all());
     }
 
     /**

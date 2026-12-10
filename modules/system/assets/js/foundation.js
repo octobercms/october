@@ -13952,8 +13952,11 @@ oc.registerControl('chart-pie', class extends oc.ControlBase {
         var $canvas = $('<div />').addClass('canvas').width(size).height(size);
         this.$el.prepend($canvas);
 
-        // Truncate scoreboard in cases where there are more than 3 items
-        $legend.height(size).css('overflow', 'hidden');
+        // Truncate scoreboard in cases where there are more than 3 items,
+        // a centered chart has its legend below and shows every item
+        if (!this.$el.hasClass('centered')) {
+            $legend.height(size).css('overflow', 'hidden');
+        }
 
         Raphael($canvas.get(0), size, size, function(){
             self.paper = this;

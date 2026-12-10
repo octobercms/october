@@ -826,6 +826,14 @@ class Controller implements AjaxControllerInterface
     }
 
     /**
+     * clearInternalCache forgets the existing instance of the controller.
+     */
+    public static function clearInternalCache()
+    {
+        self::$instance = null;
+    }
+
+    /**
      * getTheme returns the current CMS theme.
      * @return \Cms\Classes\Theme
      */

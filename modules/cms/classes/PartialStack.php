@@ -69,13 +69,13 @@ class PartialStack
         }
 
         $partialObj = $this->activePartial['obj'] ?? null;
-        if (method_exists($partialObj, $handler)) {
+        if ($partialObj && method_exists($partialObj, $handler)) {
             return $partialObj;
         }
 
         foreach ($this->partialStack as $stack) {
             $partialObj = $stack['obj'] ?? null;
-            if (method_exists($partialObj, $handler)) {
+            if ($partialObj && method_exists($partialObj, $handler)) {
                 return $partialObj;
             }
         }

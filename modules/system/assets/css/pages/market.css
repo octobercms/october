@@ -150,8 +150,10 @@
         color: rgba(var(--bs-body-color-rgb), 0.35);
 
         &.loading {
-            --loader-size: 24px;
+            --loader-size: 18px;
             display: block;
+            right: 18px;
+            margin-top: -17px;
             width: var(--loader-size);
             height: var(--loader-size);
             border: 3px solid var(--oc-primary-border);
