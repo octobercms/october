@@ -1,6 +1,7 @@
 <?php namespace Dashboard\Widgets\Dash;
 
 use Lang;
+use Backend\Classes\WidgetManager;
 use Dashboard\Classes\DashReport;
 use Dashboard\Classes\DashManager;
 use October\Rain\Html\Helper as HtmlHelper;
@@ -43,7 +44,7 @@ trait HasReportWidgets
         $widgetProps['alias'] = $this->alias . studly_case($this->nameToId($report->reportName));
 
         $widgetClass = $widgetProps['widget'] ?? ($widgetProps['widgetClass'] ?? null);
-        if (!$this->isReportWidget((string) $widgetClass)) {
+        if (!$this->isPermittedReportWidget((string) $widgetClass)) {
             throw new SystemException(Lang::get(
                 'backend::lang.widget.not_registered',
                 ['name' => $widgetClass]
@@ -76,6 +77,20 @@ trait HasReportWidgets
 
         return is_subclass_of($widgetClass, \Dashboard\Classes\ReportWidgetBase::class)
             || is_subclass_of($widgetClass, \Dashboard\Classes\VueReportWidgetBase::class);
+    }
+
+    /**
+     * isPermittedReportWidget checks the report widget is registered and available to the current user
+     */
+    protected function isPermittedReportWidget(string $reportType): bool
+    {
+        if (!$this->isReportWidget($reportType)) {
+            return false;
+        }
+
+        $widgetClass = $this->dashManager->resolveReportWidget($reportType);
+
+        return array_key_exists($widgetClass, WidgetManager::instance()->listReportWidgets());
     }
 
     /**

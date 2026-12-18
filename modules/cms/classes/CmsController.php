@@ -55,7 +55,7 @@ class CmsController extends ControllerBase
     {
         // Check configuration for bypass exceptions
         if (Cms::urlHasException((string) $url, 'site')) {
-            return App::make(Controller::class)->run($url);
+            return App::make(Controller::class)->run($this->hideErrorPage($url));
         }
 
         // Locate site
@@ -69,7 +69,19 @@ class CmsController extends ControllerBase
             return $redirect;
         }
 
-        return App::make(Controller::class)->run($uri);
+        return App::make(Controller::class)->run($this->hideErrorPage($uri));
+    }
+
+    /**
+     * hideErrorPage serves the not found page when the error page is requested directly in production
+     */
+    protected function hideErrorPage(?string $url): ?string
+    {
+        if (trim((string) $url, '/') === 'error' && !Config::get('app.debug', false)) {
+            return '/404';
+        }
+
+        return $url;
     }
 
     /**

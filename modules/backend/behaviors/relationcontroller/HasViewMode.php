@@ -311,7 +311,7 @@ trait HasViewMode
      */
     public function onRelationButtonAdd()
     {
-        return $this->onRelationManageForm();
+        return $this->controller->onRelationManageForm();
     }
 
     /**
@@ -319,7 +319,7 @@ trait HasViewMode
      */
     public function onRelationButtonCreate()
     {
-        return $this->onRelationManageForm();
+        return $this->controller->onRelationManageForm();
     }
 
     /**
@@ -327,7 +327,7 @@ trait HasViewMode
      */
     public function onRelationButtonDelete()
     {
-        return $this->onRelationManageDelete();
+        return $this->controller->onRelationManageDelete();
     }
 
     /**
@@ -335,7 +335,7 @@ trait HasViewMode
      */
     public function onRelationButtonLink()
     {
-        return $this->onRelationManageForm();
+        return $this->controller->onRelationManageForm();
     }
 
     /**
@@ -343,7 +343,7 @@ trait HasViewMode
      */
     public function onRelationButtonUnlink()
     {
-        return $this->onRelationManageRemove();
+        return $this->controller->onRelationManageRemove();
     }
 
     /**
@@ -351,7 +351,7 @@ trait HasViewMode
      */
     public function onRelationButtonRemove()
     {
-        return $this->onRelationManageRemove();
+        return $this->controller->onRelationManageRemove();
     }
 
     /**
@@ -359,7 +359,7 @@ trait HasViewMode
      */
     public function onRelationButtonUpdate()
     {
-        return $this->onRelationManageForm();
+        return $this->controller->onRelationManageForm();
     }
 
     //
@@ -371,7 +371,7 @@ trait HasViewMode
      */
     public function onRelationClickManageList()
     {
-        return $this->onRelationManageAdd();
+        return $this->controller->onRelationManageAdd();
     }
 
     /**
@@ -379,7 +379,7 @@ trait HasViewMode
      */
     public function onRelationClickManageListPivot()
     {
-        return $this->onRelationManagePivotForm();
+        return $this->controller->onRelationManagePivotForm();
     }
 
     /**
@@ -387,7 +387,7 @@ trait HasViewMode
      */
     public function onRelationClickViewList()
     {
-        return $this->onRelationManageForm();
+        return $this->controller->onRelationManageForm();
     }
 
     /**
@@ -395,7 +395,7 @@ trait HasViewMode
      */
     public function onRelationClickViewListPivot()
     {
-        return $this->onRelationManageForm();
+        return $this->controller->onRelationManageForm();
     }
 
     /**

@@ -5038,20 +5038,25 @@ window['${id}']();`;
 
   // ../../vendor/larajax/larajax/resources/src/turbo/page.js
   var Page = class {
-    constructor(headDetails, bodyElement) {
+    constructor(headDetails, bodyElement, htmlElement = null) {
       this.headDetails = headDetails;
       this.bodyElement = bodyElement;
+      this.htmlElement = htmlElement;
     }
     static fromHTMLString(html) {
       const element = document.createElement("html");
       element.innerHTML = html;
+      copyHtmlTagAttributes(html, element);
       return this.fromHTMLElement(element);
     }
     static fromHTMLElement(htmlElement) {
       const headElement = htmlElement.querySelector("head");
       const bodyElement = htmlElement.querySelector("body") || document.createElement("body");
       const headDetails = HeadDetails.fromHeadElement(headElement);
-      return new this(headDetails, bodyElement);
+      return new this(headDetails, bodyElement, htmlElement);
+    }
+    getHtmlAttribute(name) {
+      return this.htmlElement ? this.htmlElement.getAttribute(name) : null;
     }
     getRootLocation() {
       const root = this.getSetting("root", "/");
@@ -5093,6 +5098,16 @@ window['${id}']();`;
       return value == null ? defaultValue : value;
     }
   };
+  function copyHtmlTagAttributes(html, element) {
+    const match = html.match(/<html\b(?:[^>"']|"[^"]*"|'[^']*')*>/i);
+    if (!match) {
+      return;
+    }
+    const parsedElement = new DOMParser().parseFromString(match[0], "text/html").documentElement;
+    for (const { name, value } of array(parsedElement.attributes)) {
+      element.setAttribute(name, value);
+    }
+  }
 
   // ../../vendor/larajax/larajax/resources/src/turbo/page-renderer.js
   var PageRenderer = class extends Renderer {
@@ -5113,6 +5128,7 @@ window['${id}']();`;
         this.delegate.beginPendingAssets();
         this.mergeHead();
         this.renderView(() => {
+          this.assignNewLanguage();
           this.replaceBody();
           this.focusFirstAutofocusableElement();
           callback();
@@ -5206,6 +5222,17 @@ window['${id}']();`;
     }
     assignNewBody() {
       replaceElementWithElement(document.body, this.newBody);
+    }
+    // Other html attributes can hold state set by scripts, so only the language follows the new page
+    assignNewLanguage() {
+      for (const name of ["lang", "dir"]) {
+        const value = this.newPage.getHtmlAttribute(name);
+        if (value === null) {
+          document.documentElement.removeAttribute(name);
+        } else {
+          document.documentElement.setAttribute(name, value);
+        }
+      }
     }
     focusFirstAutofocusableElement() {
       const element = this.newPage.findFirstAutofocusableElement();

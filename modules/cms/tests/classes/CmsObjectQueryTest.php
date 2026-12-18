@@ -76,6 +76,7 @@ class CmsObjectQueryTest extends TestCase
             "component-partial-nesting",
             "component-partial-override",
             "cycle-test",
+            "error",
             "index",
             "no-component",
             "no-component-class",

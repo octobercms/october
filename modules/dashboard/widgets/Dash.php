@@ -195,9 +195,9 @@ class Dash extends WidgetBase
             return;
         }
 
-        // isReportWidget() enforces the required base class so we never construct
-        // arbitrary autoloadable classes from posted input
-        if (!$this->isReportWidget((string) $widgetClass)) {
+        // isPermittedReportWidget() enforces the required base class and the widget
+        // permissions so we never construct arbitrary classes from posted input
+        if (!$this->isPermittedReportWidget((string) $widgetClass)) {
             return;
         }
 

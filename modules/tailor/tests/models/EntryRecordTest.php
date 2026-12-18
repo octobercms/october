@@ -473,6 +473,26 @@ class EntryRecordTest extends PluginTestCase
     }
 
     /**
+     * testRepeaterItemUsesValidationMessagesAndNames ensures the validation messages and names of a repeater's fields reach the item.
+     */
+    public function testRepeaterItemUsesValidationMessagesAndNames()
+    {
+        $note = EntryRecord::inSection('UnitTest\Note');
+        $link = $note->makeRelation('links');
+
+        try {
+            $link->save();
+            $this->fail('The repeater item should not save without its required fields.');
+        }
+        catch (ModelException $ex) {
+            $errors = $ex->getErrors();
+        }
+
+        $this->assertEquals(['Each link needs an address.'], $errors->get('url'));
+        $this->assertStringContainsString('Link caption', $errors->first('caption'));
+    }
+
+    /**
      * getRepeaterItemContent returns the stored content of a repeater item with its fields in order of name.
      */
     protected function getRepeaterItemContent(RepeaterItem $item): array

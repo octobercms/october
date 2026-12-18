@@ -213,7 +213,7 @@ class Controller implements AjaxControllerInterface
         }
 
         // If the page was not found, render the 404 page - either provided by the theme or the built-in one.
-        if (!$page || $url === '404' || ($url === 'error' && !Config::get('app.debug', false))) {
+        if (!$page || trim($url, '/') === '404') {
             if (!Request::ajax()) {
                 $this->setStatusCode(404);
             }

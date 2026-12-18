@@ -1,0 +1,24 @@
+uuid: unittest-shared-settings-7c1f3b52
+handle: UnitTest\SharedSettings
+type: global
+name: Shared Settings
+multisite: sync
+
+navigation:
+    icon: ph ph-sliders
+    order: 119
+
+fields:
+    banner:
+        label: Banner
+        type: text
+
+    social_links:
+        label: Social Links
+        type: repeater
+        translatable: sync
+        form:
+            fields:
+                url:
+                    label: URL
+                    type: text

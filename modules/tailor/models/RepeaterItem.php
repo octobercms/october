@@ -32,6 +32,16 @@ class RepeaterItem extends ExpandoModel
     public $rules = [];
 
     /**
+     * @var array attributeNames of custom attributes
+     */
+    public $attributeNames = [];
+
+    /**
+     * @var array customMessages of custom error messages
+     */
+    public $customMessages = [];
+
+    /**
      * @var array fillable fields, in addition to those dynamically added by content fields
      */
     protected $fillable = [];

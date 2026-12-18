@@ -247,7 +247,7 @@ trait HasManageMode
 
         // Updating an existing record
         if ($this->manageMode === 'pivot' && ($this->manageId || $this->pivotId)) {
-            return $this->onRelationManagePivotForm();
+            return $this->controller->onRelationManagePivotForm();
         }
 
         $this->vars['newSessionKey'] = $this->sessionKey;

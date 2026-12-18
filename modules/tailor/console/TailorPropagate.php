@@ -2,8 +2,8 @@
 
 use Site;
 use Illuminate\Console\Command;
-use Tailor\Models\EntryRecord;
 use Tailor\Classes\BlueprintIndexer;
+use Tailor\Classes\Blueprint\GlobalBlueprint;
 
 /**
  * TailorPropagate propagates multisite records for all tailor records.
@@ -61,7 +61,7 @@ class TailorPropagate extends Command
             $this->propagateBlueprint($this->blueprintObj);
         }
         else {
-            foreach ($this->indexer->listSections() as $blueprint) {
+            foreach (array_merge($this->indexer->listSections(), $this->indexer->listGlobals()) as $blueprint) {
                 if ($blueprint->useMultisiteSync()) {
                     $this->propagateBlueprint($blueprint);
                 }
@@ -78,12 +78,12 @@ class TailorPropagate extends Command
 
         if ($this->siteObj) {
             [$records, $otherSites] = Site::withContext($this->siteObj->id, function() use ($blueprint) {
-                $instance = EntryRecord::inSectionUuid($blueprint->uuid);
+                $instance = $this->makeBlueprintModel($blueprint);
                 return [$instance->get(), $instance->getMultisiteSyncSites()];
             });
         }
         else {
-            $instance = EntryRecord::inSectionUuid($blueprint->uuid);
+            $instance = $this->makeBlueprintModel($blueprint);
             $otherSites = $instance->getMultisiteSyncSites();
             $records = $instance->get();
         }
@@ -100,11 +100,25 @@ class TailorPropagate extends Command
     }
 
     /**
+     * makeBlueprintModel uses the blueprint's own model class, so structures run their tree logic and list parents first
+     */
+    protected function makeBlueprintModel($blueprint)
+    {
+        $model = $blueprint->newModelInstance();
+
+        if ($blueprint instanceof GlobalBlueprint) {
+            return $model::inGlobalUuid($blueprint->uuid);
+        }
+
+        return $model::inSectionUuid($blueprint->uuid);
+    }
+
+    /**
      * lookupBlueprint
      */
     public function lookupBlueprint($handle): bool
     {
-        $blueprint = $this->indexer->findSectionByHandle($handle);
+        $blueprint = $this->indexer->findSectionByHandle($handle) ?: $this->indexer->findGlobalByHandle($handle);
         if (!$blueprint) {
             $this->error("Blueprint for handle '{$handle}' not found");
             return false;

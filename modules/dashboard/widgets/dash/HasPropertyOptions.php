@@ -87,7 +87,7 @@ trait HasPropertyOptions
             return [];
         }
 
-        if (!$this->isReportWidget($className)) {
+        if (!$this->isPermittedReportWidget((string) $className)) {
             return [];
         }
 

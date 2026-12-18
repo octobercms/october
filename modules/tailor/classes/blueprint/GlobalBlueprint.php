@@ -67,4 +67,21 @@ class GlobalBlueprint extends Blueprint
 
         return (bool) array_get($this->multisite, 'sync', false);
     }
+
+    /**
+     * getMultisiteConfig requests configuration for the multisite implementation, such as
+     * the sync group (all, group, locale) and the general propagation logic.
+     */
+    public function getMultisiteConfig($key, $default = null)
+    {
+        if ($key === 'sync' && is_string($this->multisite)) {
+            return $this->multisite;
+        }
+
+        if (!is_array($this->multisite)) {
+            return $default;
+        }
+
+        return array_get($this->multisite, $key, $default);
+    }
 }

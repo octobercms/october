@@ -96,6 +96,34 @@ class ControllerTest extends TestCase
         $this->assertEquals('<p>Page not found</p>', $content);
     }
 
+    /**
+     * testNotFoundPageStatus answers the not found page with a 404 status, with or without a leading slash
+     */
+    public function testNotFoundPageStatus()
+    {
+        $theme = Theme::load('test');
+
+        $response = (new Controller($theme))->run('404');
+        $this->assertEquals(404, $response->getStatusCode());
+        $this->assertEquals('<p>Page not found</p>', $response->getContent());
+
+        $response = (new Controller($theme))->run('/404');
+        $this->assertEquals(404, $response->getStatusCode());
+        $this->assertEquals('<p>Page not found</p>', $response->getContent());
+    }
+
+    /**
+     * testErrorPageRunsDirectly serves the error page when the controller is asked for it, as the error handler does
+     */
+    public function testErrorPageRunsDirectly()
+    {
+        Config::set('app.debug', false);
+
+        $response = (new Controller(Theme::load('test')))->run('/error');
+
+        $this->assertEquals('<p>Something went wrong</p>', $response->getContent());
+    }
+
     public function testRoot()
     {
         /*

@@ -1880,6 +1880,10 @@ class MediaManager extends WidgetBase
      */
     protected function getCropEditImageUrlAndSize($path, $cropSessionKey, $params = null)
     {
+        if (!$this->isCroppable($path)) {
+            throw new ApplicationException(Lang::get('backend::lang.media.selection_not_image'));
+        }
+
         $sessionDirectoryPath = $this->getCropSessionDirPath($cropSessionKey);
         $fullSessionDirectoryPath = temp_path($sessionDirectoryPath);
         $sessionDirectoryCreated = false;
@@ -2023,6 +2027,14 @@ class MediaManager extends WidgetBase
 
         $extension = pathinfo($originalFileName, PATHINFO_EXTENSION);
 
+        // The cropped file keeps the type of the image it was cut from
+        if (
+            !$this->isCroppable($originalFileName) ||
+            strtolower($extension) !== strtolower(pathinfo($fileName, PATHINFO_EXTENSION))
+        ) {
+            throw new ApplicationException(Lang::get('backend::lang.media.type_blocked'));
+        }
+
         $targetImageName = basename($originalFileName, '.'.$extension).'-'
             .$selectionData['x'].'-'
             .$selectionData['y'].'-'
@@ -2067,6 +2079,20 @@ class MediaManager extends WidgetBase
             'title' => $targetImageName,
             'folder' => $targetFolder
         ];
+    }
+
+    /**
+     * isCroppable checks if the file is an image the crop tool can process, which leaves out vector graphics
+     */
+    protected function isCroppable($path): bool
+    {
+        if ($this->isVector($path)) {
+            return false;
+        }
+
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        return in_array($extension, array_map('strtolower', FileDefinitions::get('image_extensions')));
     }
 
     /**

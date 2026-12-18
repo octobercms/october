@@ -64,7 +64,17 @@ class AuthGates extends Controller
 
         $user = $this->user;
 
-        if (!$user || !$user->checkPassword(post('current_password'))) {
+        if (!$user) {
+            throw new ApplicationException(__("Current password does not match. Please try again!"));
+        }
+
+        // Wrong passwords count towards the same lock as failed sign ins
+        $throttle = BackendAuth::findThrottleByUserId($user->id, Request::ip());
+        $throttle->check();
+
+        if (!$user->checkPassword(post('current_password'))) {
+            $throttle->addLoginAttempt();
+
             throw new ApplicationException(__("Current password does not match. Please try again!"));
         }
 

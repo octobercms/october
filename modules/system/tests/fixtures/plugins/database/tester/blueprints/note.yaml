@@ -18,3 +18,21 @@ fields:
         label: Content
         type: text
         validation: required
+
+    links:
+        label: Links
+        type: repeater
+        form:
+            fields:
+                url:
+                    label: URL
+                    type: text
+                    validation: required
+                    validationMessages:
+                        required: Each link needs an address.
+
+                caption:
+                    label: Caption
+                    type: text
+                    validation: required
+                    validationName: Link caption

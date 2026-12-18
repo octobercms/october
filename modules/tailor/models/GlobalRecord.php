@@ -177,6 +177,14 @@ class GlobalRecord extends BlueprintModel
     }
 
     /**
+     * getMultisiteConfig returns a sync option configured for multisite
+     */
+    public function getMultisiteConfig($key, $default = null)
+    {
+        return $this->getBlueprintDefinition()->getMultisiteConfig($key, $default);
+    }
+
+    /**
      * fromDateTime handles an extra saved datetime type in the db
      */
     public function fromDateTime($value)

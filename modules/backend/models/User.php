@@ -339,8 +339,12 @@ class User extends UserBase
             return false;
         }
 
-        $changedDays = (int) $this->freshTimestamp()
-            ->diffInDays($this->password_changed_at ?: $this->created_at);
+        if (!$changedAt = $this->password_changed_at ?: $this->created_at) {
+            return false;
+        }
+
+        // Counted from the change to now, as the difference is signed
+        $changedDays = (int) $changedAt->diffInDays($this->freshTimestamp());
 
         return $changedDays > $expireDays;
     }

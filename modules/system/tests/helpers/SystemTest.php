@@ -16,6 +16,16 @@ class SystemTest extends TestCase
 
         $code = $helper->composerToOctoberCode('rainlab/mailchimp-plugin-9999999');
         $this->assertEquals('rainlab.mailchimp', $code);
+
+        $code = $helper->composerToOctoberCode('rainlab/oc-vanilla-theme');
+        $this->assertEquals('rainlab.vanilla', $code);
+
+        // Only an oc- prefix comes off, names that start with o or c keep them
+        $code = $helper->composerToOctoberCode('responsiv/currency-plugin');
+        $this->assertEquals('responsiv.currency', $code);
+
+        $code = $helper->composerToOctoberCode('acme/cool-theme');
+        $this->assertEquals('acme.cool', $code);
     }
 
     public function testListModulesMemoizesManifestHit()

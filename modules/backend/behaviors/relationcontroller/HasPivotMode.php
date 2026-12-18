@@ -108,7 +108,7 @@ trait HasPivotMode
      */
     public function onRelationManageAddPivot()
     {
-        return $this->onRelationManagePivotForm();
+        return $this->controller->onRelationManagePivotForm();
     }
 
     /**
