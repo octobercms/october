@@ -40,6 +40,7 @@ class BlueprintVerifier
         // Columns
         'site_id',
         'site_root_id',
+        'baseid',
         'created_user_id',
         'updated_user_id',
         'deleted_user_id',

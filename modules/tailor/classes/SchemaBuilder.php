@@ -21,6 +21,7 @@ class SchemaBuilder
 {
     use \Tailor\Classes\SchemaBuilder\HasJoinTable;
     use \Tailor\Classes\SchemaBuilder\HasRepeaterTable;
+    use \Tailor\Classes\SchemaBuilder\HasFieldIndexes;
     use \Tailor\Classes\SchemaBuilder\HasCommonColumns;
     use \Tailor\Classes\SchemaBuilder\HasStreamColumns;
     use \Tailor\Classes\SchemaBuilder\HasStructureColumns;
@@ -82,6 +83,7 @@ class SchemaBuilder
         'title',
         'slug',
         'fullslug',
+        'baseid',
         'is_enabled',
         'created_user_id',
         'updated_user_id',
@@ -153,7 +155,9 @@ class SchemaBuilder
         $this->migrateFields();
         $this->migrateJoins();
         $this->migrateRepeaters();
+        $this->migrateDropFieldIndexes();
         $this->migrateTablePatches();
+        $this->migrateAddFieldIndexes();
 
         if ($this->actionCount > 0) {
             $this->getContentSchema()->commitChanges();
@@ -227,8 +231,14 @@ class SchemaBuilder
         $table = new DbBlueprint(Db::connection(), $this->tableName);
 
         foreach ($fieldset->getAllFields() as $name => $fieldObj) {
-            if (!str_starts_with($name, '_')) {
-                $fieldObj->extendDatabaseTable($table);
+            if (str_starts_with($name, '_')) {
+                continue;
+            }
+
+            $fieldObj->extendDatabaseTable($table);
+
+            if ($fieldObj->index) {
+                $this->markFieldColumnIndexed($table, $name);
             }
         }
 

@@ -38,6 +38,22 @@ class SubmissionBlueprint extends EntryBlueprint
     }
 
     /**
+     * getNotifyEmails returns the valid email addresses to notify, accepting a single address or a list
+     */
+    public function getNotifyEmails(): array
+    {
+        $result = [];
+
+        foreach ((array) ($this->submission['notifyEmail'] ?? []) as $email) {
+            if (is_string($email) && filter_var(trim($email), FILTER_VALIDATE_EMAIL)) {
+                $result[] = trim($email);
+            }
+        }
+
+        return $result;
+    }
+
+    /**
      * getNotifyTemplate returns the mail template used for the notification
      */
     public function getNotifyTemplate(): string
@@ -70,6 +86,22 @@ class SubmissionBlueprint extends EntryBlueprint
     }
 
     /**
+     * isReadOnly returns true when records keep their submitted values and cannot be created or edited in the admin panel
+     */
+    public function isReadOnly(): bool
+    {
+        return (bool) ($this->submission['readOnly'] ?? false);
+    }
+
+    /**
+     * useAutoApprove returns true when submissions arrive approved instead of pending moderation
+     */
+    public function useAutoApprove(): bool
+    {
+        return (bool) ($this->submission['autoApprove'] ?? false);
+    }
+
+    /**
      * useDrafts returns false since submissions don't use drafts
      */
     public function useDrafts(): bool
@@ -78,11 +110,11 @@ class SubmissionBlueprint extends EntryBlueprint
     }
 
     /**
-     * isEntryEnabledByDefault returns false since submissions arrive as pending
+     * isEntryEnabledByDefault returns false since submissions arrive as pending, unless auto approved
      */
     public function isEntryEnabledByDefault(): bool
     {
-        return false;
+        return $this->useAutoApprove();
     }
 
     /**

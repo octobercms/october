@@ -1,5 +1,8 @@
 <?php namespace Tailor\Components;
 
+use Session;
+use Redirect;
+use Cms\Classes\Page;
 use Tailor\Classes\BlueprintIndexer;
 use Tailor\Classes\ContentDecoder\SubmissionDecoder;
 use Tailor\Models\SubmissionRecord;
@@ -55,7 +58,37 @@ class SubmissionComponent extends ComponentModuleBase
                 'default' => false,
                 'showExternalParam' => false
             ],
+            'redirect' => [
+                'title' => 'Redirect To',
+                'description' => 'Page to redirect to after a successful submission',
+                'type' => 'dropdown',
+                'default' => '',
+                'showExternalParam' => false
+            ],
         ];
+    }
+
+    /**
+     * getRedirectOptions
+     */
+    public function getRedirectOptions()
+    {
+        return ['' => '- none -'] + Page::getNameList();
+    }
+
+    /**
+     * onRun restores the submitted record on the page redirected to after a successful submission
+     */
+    public function onRun()
+    {
+        if (!$recordId = Session::get($this->formGetSubmittedSessionKey())) {
+            return;
+        }
+
+        if ($model = $this->formCreateModel()->newQuery()->find($recordId)) {
+            $this->controller->vars['formSubmitted'] = true;
+            $this->controller->vars['formModel'] = $model;
+        }
     }
 
     /**
@@ -184,9 +217,34 @@ class SubmissionComponent extends ComponentModuleBase
         $model = $this->controller->vars['formModel'] ?? null;
         if ($model instanceof SubmissionRecord) {
             $model->sendSubmissionNotifications();
+
+            if ($redirect = $this->makeSubmissionRedirect($model)) {
+                return $redirect;
+            }
         }
 
         return $result;
+    }
+
+    /**
+     * makeSubmissionRedirect returns a redirect to the configured page, keeping the record for that page in the session
+     */
+    protected function makeSubmissionRedirect(SubmissionRecord $model)
+    {
+        if (!$pageName = $this->property('redirect')) {
+            return null;
+        }
+
+        // A base identifier fills the :baseid parameter of the page, when it has one
+        $params = $model->isBaseIdentifierEnabled() ? ['baseid' => $model->baseid] : [];
+
+        if (!$url = $this->controller->pageUrl($pageName, $params)) {
+            return null;
+        }
+
+        Session::flash($this->formGetSubmittedSessionKey(), $model->getKey());
+
+        return Redirect::to($url);
     }
 
     /**
@@ -257,6 +315,14 @@ class SubmissionComponent extends ComponentModuleBase
     public function formGetSessionKey(): string
     {
         return 'cms_form_partial.' . $this->getBlueprintUuid();
+    }
+
+    /**
+     * formGetSubmittedSessionKey scopes the record kept for the redirect page to the blueprint
+     */
+    public function formGetSubmittedSessionKey(): string
+    {
+        return 'cms_form_submitted.' . $this->getBlueprintUuid();
     }
 
     /**

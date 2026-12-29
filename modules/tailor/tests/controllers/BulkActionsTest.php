@@ -32,6 +32,30 @@ class BulkActionsTest extends PluginTestCase
     }
 
     /**
+     * testReadOnlySubmissionCannotBeImported ensures read only submissions only contain frontend records.
+     */
+    public function testReadOnlySubmissionCannotBeImported()
+    {
+        $controller = $this->makeImportController('UnitTest\Competition', ['create']);
+
+        $this->expectException(ForbiddenException::class);
+
+        self::callProtectedMethod($controller, 'checkSourcePermission');
+    }
+
+    /**
+     * testEditableSubmissionCanBeImported ensures the read only guard leaves other submissions importable.
+     */
+    public function testEditableSubmissionCanBeImported()
+    {
+        $controller = $this->makeImportController('UnitTest\Contact', ['create']);
+
+        self::callProtectedMethod($controller, 'checkSourcePermission');
+
+        $this->assertTrue(true);
+    }
+
+    /**
      * makeImportController returns an import controller for a section acting as a user
      * with the base section permission plus any extra permissions.
      */

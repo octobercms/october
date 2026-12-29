@@ -2,6 +2,7 @@
 
 use System\Models\SiteDefinition;
 use Tailor\Models\EntryRecord;
+use Tailor\Models\SubmissionRecord;
 use Tailor\Controllers\Entries;
 use Tailor\Classes\BlueprintIndexer;
 
@@ -529,6 +530,128 @@ class EntriesTest extends PluginTestCase
         }
 
         $this->assertNotNull(EntryRecord::inSection('UnitTest\Post')->newQuery()->withVersions()->find($version->getKey()));
+    }
+
+    /**
+     * testReadOnlySubmissionCannotBeCreated ensures read only submissions only contain frontend records.
+     */
+    public function testReadOnlySubmissionCannotBeCreated()
+    {
+        $this->assertCreateSaveForbidden('UnitTest\Competition', 'create', ['create', 'publish']);
+
+        $controller = $this->makeSectionController('UnitTest\Competition', 'create', ['create', 'publish']);
+
+        $this->expectException(ForbiddenException::class);
+
+        $controller->create();
+    }
+
+    /**
+     * testReadOnlySubmissionCannotBeDuplicated ensures the bulk duplicate action cannot create read only submissions.
+     */
+    public function testReadOnlySubmissionCannotBeDuplicated()
+    {
+        $record = $this->makeSubmission('UnitTest\Competition');
+
+        $controller = $this->makeSectionController('UnitTest\Competition', null, ['create', 'publish']);
+        $this->mergePostback(['action' => 'duplicate', 'checked' => [$record->getKey()]]);
+
+        try {
+            $controller->index_onBulkAction();
+            $this->fail('Expected ForbiddenException was not thrown');
+        }
+        catch (ForbiddenException) {
+        }
+        finally {
+            $this->assertEquals(1, SubmissionRecord::inSection('UnitTest\Competition')->newQuery()->count());
+        }
+    }
+
+    /**
+     * testReadOnlySubmissionOnlySavesApproval ensures submitted values are locked while moderation still works.
+     */
+    public function testReadOnlySubmissionOnlySavesApproval()
+    {
+        $record = $this->makeSubmission('UnitTest\Competition');
+
+        $controller = $this->makeSectionController('UnitTest\Competition', 'update', ['publish']);
+        $widget = $this->makeSubmissionFormWidget($controller, $record, ['name' => 'Changed', 'is_enabled' => '0']);
+
+        $this->assertTrue($widget->getField('name')->disabled);
+        $this->assertFalse($widget->getField('is_enabled')->disabled);
+
+        $data = $widget->getSaveData();
+        $this->assertArrayNotHasKey('name', $data);
+        $this->assertEquals('0', $data['is_enabled']);
+
+        $config = (object) [];
+        $controller->relationExtendConfig($config, 'field', $record);
+        $this->assertTrue($config->readOnly);
+    }
+
+    /**
+     * testEditableSubmissionSavesValues ensures submissions stay editable by default.
+     */
+    public function testEditableSubmissionSavesValues()
+    {
+        $record = $this->makeSubmission('UnitTest\Contact');
+
+        $controller = $this->makeSectionController('UnitTest\Contact', 'update', ['publish']);
+        $widget = $this->makeSubmissionFormWidget($controller, $record, ['name' => 'Changed']);
+
+        $this->assertFalse($widget->getField('name')->disabled);
+        $this->assertEquals('Changed', $widget->getSaveData()['name']);
+
+        $config = (object) [];
+        $controller->relationExtendConfig($config, 'field', $record);
+        $this->assertFalse(property_exists($config, 'readOnly'));
+    }
+
+    /**
+     * testSubmissionFormWithoutPublishPermission ensures moderators without publish access can open submissions,
+     * which have no publishing date fields to hide.
+     */
+    public function testSubmissionFormWithoutPublishPermission()
+    {
+        $record = $this->makeSubmission('UnitTest\Contact');
+
+        $controller = $this->makeSectionController('UnitTest\Contact', 'update');
+        $widget = $this->makeSubmissionFormWidget($controller, $record, ['name' => 'Changed']);
+
+        $this->assertTrue($widget->getField('is_enabled')->hidden);
+        $this->assertArrayNotHasKey('is_enabled', $widget->getSaveData());
+    }
+
+    /**
+     * makeSubmission saves a submission record with a known name.
+     */
+    protected function makeSubmission(string $handle): SubmissionRecord
+    {
+        $record = SubmissionRecord::inSection($handle);
+        $record->name = 'Jeff';
+        if ($handle === 'UnitTest\Contact') {
+            $record->email = 'jeff@example.tld';
+        }
+        $record->save();
+
+        return $record;
+    }
+
+    /**
+     * makeSubmissionFormWidget runs the controller field hooks for a submission with posted values.
+     */
+    protected function makeSubmissionFormWidget(Entries $controller, SubmissionRecord $record, array $postData): \Backend\Widgets\Form
+    {
+        $this->mergePostback(['SubmissionRecord' => $postData]);
+
+        $widget = new \Backend\Widgets\Form($controller, ['model' => $record, 'fields' => [], 'arrayName' => 'SubmissionRecord']);
+        $widget->bindEvent('form.extendFields', function () use ($controller, $widget) {
+            $controller->formExtendFields($widget);
+        });
+
+        $widget->getSaveData();
+
+        return $widget;
     }
 
     /**

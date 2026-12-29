@@ -29,6 +29,7 @@ class EntryRecord extends BlueprintModel
     use \October\Rain\Database\Traits\Multisite;
     use \October\Rain\Database\Traits\SoftDelete;
     use \October\Rain\Database\Traits\Validation;
+    use \October\Rain\Database\Traits\BaseIdentifier;
     use \October\Rain\Database\Traits\UserFootprints;
 
     /**
@@ -412,6 +413,15 @@ class EntryRecord extends BlueprintModel
     }
 
     /**
+     * isBaseIdentifierEnabled allows for programmatic toggling
+     * @return bool
+     */
+    public function isBaseIdentifierEnabled()
+    {
+        return $this->getBlueprintDefinition()->useBaseIdentifier();
+    }
+
+    /**
      * isMultisiteEnabled allows for programmatic toggling
      * @return bool
      */
@@ -443,6 +453,10 @@ class EntryRecord extends BlueprintModel
     public function makePageUrlParams(): array
     {
         $replacements = parent::makePageUrlParams();
+
+        if ($this->isBaseIdentifierEnabled()) {
+            $replacements['baseid'] = $this->baseid;
+        }
 
         // Use context for correct relations
         Site::withContext($this->site_id, function() use (&$replacements) {

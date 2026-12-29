@@ -7,6 +7,13 @@ navigation:
     icon: ph ph-trophy
     order: 113
 
+submission:
+    readOnly: true
+    autoApprove: true
+    notifyEmail:
+        - draws@example.tld
+        - not-an-email
+
 fields:
     name:
         label: Name

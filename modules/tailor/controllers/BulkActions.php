@@ -5,6 +5,7 @@ use BackendMenu;
 use Tailor\Classes\Blueprint;
 use Tailor\Classes\BlueprintIndexer;
 use Tailor\Classes\Blueprint\EntryBlueprint;
+use Tailor\Classes\Blueprint\SubmissionBlueprint;
 use Backend\Classes\WildcardController;
 use ApplicationException;
 use ForbiddenException;
@@ -189,6 +190,15 @@ class BulkActions extends WildcardController
         );
 
         if (!$this->user->hasAccess($code)) {
+            throw new ForbiddenException;
+        }
+
+        // Read only submissions only contain records submitted from the frontend
+        if (
+            $this->actionMethod === 'import' &&
+            $this->activeSource instanceof SubmissionBlueprint &&
+            $this->activeSource->isReadOnly()
+        ) {
             throw new ForbiddenException;
         }
     }

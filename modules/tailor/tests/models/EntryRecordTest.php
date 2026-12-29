@@ -493,6 +493,89 @@ class EntryRecordTest extends PluginTestCase
     }
 
     /**
+     * testBaseIdentifierGeneratedWhenEnabled ensures records of a blueprint using a base identifier get a random lookup key.
+     */
+    public function testBaseIdentifierGeneratedWhenEnabled()
+    {
+        $post = $this->makePost('First');
+        $other = $this->makePost('Second');
+
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{11}$/', $post->baseid);
+        $this->assertNotEquals($post->baseid, $other->baseid);
+        $this->assertEquals($post->getKey(), EntryRecord::inSection('UnitTest\Post')->where('baseid', $post->baseid)->value('id'));
+        $this->assertEquals($post->baseid, $post->makePageUrlParams()['baseid']);
+    }
+
+    /**
+     * testBaseIdentifierSkippedWhenDisabled ensures records of other blueprints are left without a base identifier.
+     */
+    public function testBaseIdentifierSkippedWhenDisabled()
+    {
+        $author = EntryRecord::inSection('UnitTest\Author');
+        $author->title = 'Jeff';
+        $author->slug = 'jeff';
+        $author->save();
+
+        $this->assertNull(Db::table($author->getTable())->where('id', $author->getKey())->value('baseid'));
+        $this->assertArrayNotHasKey('baseid', $author->makePageUrlParams());
+    }
+
+    /**
+     * testBaseIdentifierSharedWithDrafts ensures a draft keeps the base identifier of its record.
+     */
+    public function testBaseIdentifierSharedWithDrafts()
+    {
+        $post = $this->makePost('First');
+        $draft = $post->createNewDraft(['name' => 'Draft']);
+
+        $this->assertNotEquals($post->getKey(), $draft->getKey());
+        $this->assertEquals($post->baseid, $draft->baseid);
+    }
+
+    /**
+     * testBaseIdentifierSharedWithOtherSites ensures the site copies of a record keep its base identifier.
+     */
+    public function testBaseIdentifierSharedWithOtherSites()
+    {
+        $otherSite = $this->makeSite('other');
+
+        $chapter = $this->makeChapter('Parent');
+
+        $this->assertNotNull($chapter->baseid);
+        $this->assertEquals($chapter->baseid, $chapter->findForSite($otherSite->id)->baseid);
+    }
+
+    /**
+     * testDuplicateGetsNewBaseIdentifier ensures a duplicated record gets its own base identifier, shared by its site copies.
+     */
+    public function testDuplicateGetsNewBaseIdentifier()
+    {
+        $otherSite = $this->makeSite('other');
+
+        $chapter = $this->makeChapter('Parent');
+
+        $copy = $chapter->duplicateRecord();
+        $copy->save(['propagate' => true]);
+
+        $this->assertNotNull($copy->baseid);
+        $this->assertNotEquals($chapter->baseid, $copy->baseid);
+        $this->assertEquals($copy->baseid, $copy->findForSite($otherSite->id)->baseid);
+    }
+
+    /**
+     * makePost saves a stream entry with a title.
+     */
+    protected function makePost(string $title): EntryRecord
+    {
+        $post = EntryRecord::inSection('UnitTest\Post');
+        $post->title = $title;
+        $post->slug = strtolower($title);
+        $post->save();
+
+        return $post;
+    }
+
+    /**
      * getRepeaterItemContent returns the stored content of a repeater item with its fields in order of name.
      */
     protected function getRepeaterItemContent(RepeaterItem $item): array

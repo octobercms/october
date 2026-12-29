@@ -40,6 +40,10 @@ trait HasCommonColumns
         if (!$this->hasColumn('slug')) {
             $table->string('slug')->nullable()->index();
         }
+
+        if (!$this->hasColumn('baseid')) {
+            $table->string('baseid')->nullable()->index();
+        }
     }
 
     /**

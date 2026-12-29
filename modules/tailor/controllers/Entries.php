@@ -220,6 +220,9 @@ class Entries extends WildcardController
 
                     case 'duplicate':
                         $this->checkSourcePermission('create');
+                        if ($this->isSectionReadOnly()) {
+                            throw new ForbiddenException;
+                        }
                         $copy = $model->duplicateRecord();
                         $copy->save(['propagate' => true]);
                         RecordIndexer::instance()->process($copy);
@@ -259,6 +262,10 @@ class Entries extends WildcardController
     public function create()
     {
         $this->checkSourcePermission('create');
+
+        if ($this->isSectionReadOnly()) {
+            throw new ForbiddenException;
+        }
 
         if ($this->isSectionDraftable()) {
             return $this->asExtension('DraftController')->create();
@@ -408,7 +415,7 @@ class Entries extends WildcardController
             'submission_reject_confirm_title' => __("Reject Submission"),
             'submission_reject_confirm' => __("Are you sure you want to reject this submission?"),
             'submission_spam_confirm_title' => __("Mark as Spam"),
-            'submission_spam_confirm' => __("This will also reject other pending submissions from the same IP address. Are you sure?"),
+            'submission_spam_confirm' => __("This will also reject other recent submissions from the same IP address. Are you sure?"),
         ];
     }
 
@@ -476,7 +483,7 @@ class Entries extends WildcardController
             return $this->prepareAjaxResponseVars();
         }
         else {
-            if ($this->actionMethod !== 'create') {
+            if ($this->actionMethod !== 'create' || $this->isSectionReadOnly()) {
                 throw new ForbiddenException;
             }
 
@@ -559,7 +566,7 @@ class Entries extends WildcardController
     }
 
     /**
-     * onSubmissionSpam rejects a submission and other pending submissions from the same IP
+     * onSubmissionSpam rejects a submission and other recent submissions from the same IP
      */
     public function onSubmissionSpam($recordId = null)
     {
@@ -698,7 +705,7 @@ class Entries extends WildcardController
      */
     public function relationExtendConfig($config, $field, $model)
     {
-        if ($this->isLiveRecordLocked($model)) {
+        if ($this->isLiveRecordLocked($model) || $this->isSectionReadOnly()) {
             $config->readOnly = true;
         }
     }
@@ -946,9 +953,18 @@ class Entries extends WildcardController
     public function formExtendFields($widget)
     {
         if (!$this->hasSourcePermission('publish')) {
-            $widget->getField('is_enabled')->hidden();
-            $widget->getField('published_at')->hidden();
-            $widget->getField('expired_at')->hidden();
+            $widget->getField('is_enabled')?->hidden();
+            $widget->getField('published_at')?->hidden();
+            $widget->getField('expired_at')?->hidden();
+        }
+
+        // Read only submissions keep their submitted values, only the approval status can change
+        if ($this->isSectionReadOnly()) {
+            foreach ($widget->getFields() as $name => $field) {
+                if ($name !== 'is_enabled') {
+                    $field->disabled();
+                }
+            }
         }
     }
 
@@ -1048,6 +1064,14 @@ class Entries extends WildcardController
     protected function isSectionSubmission(): bool
     {
         return $this->activeSource && $this->activeSource instanceof SubmissionBlueprint;
+    }
+
+    /**
+     * isSectionReadOnly returns true when records cannot be created or edited in the admin panel
+     */
+    protected function isSectionReadOnly(): bool
+    {
+        return $this->isSectionSubmission() && $this->activeSource->isReadOnly();
     }
 
     /**

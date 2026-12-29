@@ -3,6 +3,7 @@ handle: UnitTest\Post
 type: stream
 name: Post
 drafts: true
+baseIdentifier: true
 
 primaryNavigation:
     label: Blog

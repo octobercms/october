@@ -73,6 +73,7 @@ class ResizeImages
      *     'quality' => 90,
      *     'sharpen' => 0,
      *     'interlace' => false,
+     *     'upscale' => true,
      *     'extension' => 'auto',
      * ]
      * @return string

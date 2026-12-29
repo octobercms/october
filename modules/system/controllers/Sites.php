@@ -176,4 +176,13 @@ class Sites extends Controller
             $this->formSetSaveValue('is_enabled_edit', true);
         }
     }
+
+    /**
+     * listAfterReorder resets the cached sites, since reordering doesn't save the models
+     * and the manifest would keep the old order
+     */
+    public function listAfterReorder($record, $definition = null)
+    {
+        Site::resetCache();
+    }
 }

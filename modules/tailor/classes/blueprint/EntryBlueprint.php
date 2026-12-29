@@ -14,6 +14,7 @@ use Tailor\Classes\BlueprintCollection;
  * @property array structure
  * @property bool drafts
  * @property bool softDeletes
+ * @property bool baseIdentifier
  * @property mixed multisite
  * @property string pagefinder
  * @property string defaultSort
@@ -78,6 +79,14 @@ class EntryBlueprint extends Blueprint
     public function useSoftDeletes(): bool
     {
         return $this->softDeletes !== false;
+    }
+
+    /**
+     * useBaseIdentifier determines if records should have a random base identifier, used as a lookup key
+     */
+    public function useBaseIdentifier(): bool
+    {
+        return (bool) $this->baseIdentifier;
     }
 
     /**

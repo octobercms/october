@@ -61,7 +61,7 @@
             icon: 'icon-flag',
             secondary: true,
             dataRequestData: "action: 'spam'",
-            dataRequestConfirm: __("This will also reject other pending submissions from the same IP address. Are you sure?"),
+            dataRequestConfirm: __("This will also reject other recent submissions from the same IP address. Are you sure?"),
             dataListCheckedTrigger: true,
             dataListCheckedRequest: true,
             dataStripeLoadIndicator: true

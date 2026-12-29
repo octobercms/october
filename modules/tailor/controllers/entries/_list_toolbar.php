@@ -1,13 +1,14 @@
 <?php
     $section = $this->activeSource;
+    $canCreate = $this->hasSourcePermission('create') && !$this->isSectionReadOnly();
     $showExport = $section->showExport ?? true;
-    $showImport = ($section->showImport ?? true) && $this->hasSourcePermission('create');
+    $showImport = ($section->showImport ?? true) && $canCreate;
     $showResetStructure = $section instanceof \Tailor\Classes\Blueprint\StructureBlueprint;
     $hasDropdown = $showImport || $showExport || $showResetStructure;
 ?>
 <div data-control="toolbar" data-list-linkage="<?= $this->listGetId() ?>">
 
-    <?php if ($this->hasSourcePermission('create')): ?>
+    <?php if ($canCreate): ?>
         <?= Ui::button(
             label: $section->getMessage('buttonCreate', "New :name", ['name' => e(__($section->name))]),
             href: Backend::url('tailor/entries/'.$section->handleSlug.'/create'),

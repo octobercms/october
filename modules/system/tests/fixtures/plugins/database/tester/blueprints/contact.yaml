@@ -2,6 +2,7 @@ uuid: unittest-contact-9a41d27e
 handle: UnitTest\Contact
 type: submission
 name: Contact
+baseIdentifier: true
 
 navigation:
     icon: icon-envelope

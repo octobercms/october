@@ -63,11 +63,31 @@ class SubmissionRecord extends EntryRecord
             $this->slug = Str::slug($this->title) . '-' . Str::random(8);
         }
 
-        $this->is_enabled = false;
+        $this->is_enabled = $this->isAutoApprovedSubmission();
 
         $this->stampSubmissionMetadata();
 
         parent::beforeCreate();
+    }
+
+    /**
+     * beforeUpdate approves a partial submission as it completes, when the blueprint approves submissions automatically
+     */
+    public function beforeUpdate()
+    {
+        if ($this->isDirty('is_partial_submission') && $this->isAutoApprovedSubmission()) {
+            $this->is_enabled = true;
+        }
+
+        parent::beforeUpdate();
+    }
+
+    /**
+     * isAutoApprovedSubmission returns true for a completed submission when the blueprint approves submissions automatically
+     */
+    protected function isAutoApprovedSubmission(): bool
+    {
+        return !$this->is_partial_submission && $this->getBlueprintDefinition()->useAutoApprove();
     }
 
     /**
@@ -84,7 +104,8 @@ class SubmissionRecord extends EntryRecord
     }
 
     /**
-     * rejectOtherSpamSubmissions rejects pending submissions sharing this record IP within the spam window
+     * rejectOtherSpamSubmissions rejects pending submissions sharing this record IP within the spam window,
+     * including approved submissions when the blueprint approves submissions automatically.
      */
     public function rejectOtherSpamSubmissions(): void
     {
@@ -92,17 +113,24 @@ class SubmissionRecord extends EntryRecord
             return;
         }
 
-        $days = $this->getBlueprintDefinition()->getSpamSweepDays();
+        $blueprint = $this->getBlueprintDefinition();
+
+        $days = $blueprint->getSpamSweepDays();
         if ($days <= 0) {
             return;
         }
 
-        $others = $this->newQuery()
+        $query = $this->newQuery()
             ->where('submitted_ip', $ip)
-            ->where('is_enabled', false)
             ->where('id', '<>', $this->getKey())
-            ->where('created_at', '>=', now()->subDays($days))
-            ->get();
+            ->where('created_at', '>=', now()->subDays($days));
+
+        // Automatic approval is not a moderation decision, so approved records are swept too
+        if (!$blueprint->useAutoApprove()) {
+            $query->where('is_enabled', false);
+        }
+
+        $others = $query->get();
 
         foreach ($others as $other) {
             $other->delete();
@@ -110,21 +138,14 @@ class SubmissionRecord extends EntryRecord
     }
 
     /**
-     * sendSubmissionNotifications emails the configured admin user group about this
-     * submission, failing softly since the record is already saved.
+     * sendSubmissionNotifications emails the configured admin user group and addresses about
+     * this submission, failing softly since the record is already saved.
      */
     public function sendSubmissionNotifications(): void
     {
         try {
             $blueprint = $this->getBlueprintDefinition();
-            if (!$groupCode = $blueprint->getNotifyGroup()) {
-                return;
-            }
-
-            $group = UserGroup::where('code', $groupCode)->first();
-            $recipients = $group ? $group->users->pluck('full_name', 'email')->all() : [];
-            if (!$recipients) {
-                trace_log("Submission notification group [{$groupCode}] not found or has no users.");
+            if (!$recipients = $this->findSubmissionNotifyRecipients()) {
                 return;
             }
 
@@ -139,6 +160,34 @@ class SubmissionRecord extends EntryRecord
         catch (\Throwable $ex) {
             trace_log($ex);
         }
+    }
+
+    /**
+     * findSubmissionNotifyRecipients returns the notification recipients keyed by email address,
+     * combining the users of the notify group with the notify email addresses.
+     */
+    protected function findSubmissionNotifyRecipients(): array
+    {
+        $blueprint = $this->getBlueprintDefinition();
+        $recipients = [];
+
+        if ($groupCode = $blueprint->getNotifyGroup()) {
+            $group = UserGroup::where('code', $groupCode)->first();
+            if ($group && $group->users->count()) {
+                foreach ($group->users as $user) {
+                    $recipients[$user->email] = ['email' => $user->email, 'name' => $user->full_name];
+                }
+            }
+            else {
+                trace_log("Submission notification group [{$groupCode}] not found or has no users.");
+            }
+        }
+
+        foreach ($blueprint->getNotifyEmails() as $email) {
+            $recipients[$email] ??= ['email' => $email, 'name' => null];
+        }
+
+        return $recipients;
     }
 
     /**

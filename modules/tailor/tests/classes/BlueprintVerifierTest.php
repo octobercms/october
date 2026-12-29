@@ -127,6 +127,30 @@ class BlueprintVerifierTest extends TestCase
     }
 
     /**
+     * testBaseIdentifierFieldNameIsReserved checks a field cannot take the name of the base identifier column.
+     */
+    public function testBaseIdentifierFieldNameIsReserved()
+    {
+        $blueprint = $this->makeBlueprint(<<<'YAML'
+        uuid: 0b6f7c38-52a4-4d1e-9d55-6f0e0e7a1c04
+        handle: Test\VerifierBaseIdentifier
+        type: entry
+        name: Verifier Base Identifier
+        baseIdentifier: true
+
+        fields:
+            baseid:
+                label: Base ID
+                type: text
+        YAML);
+
+        $this->expectException(BlueprintException::class);
+        $this->expectExceptionMessage('Field name is reserved: baseid.');
+
+        BlueprintVerifier::instance()->verifyBlueprint($blueprint);
+    }
+
+    /**
      * makeBlueprint returns an entry blueprint holding the supplied YAML content with the trailing newline of a file.
      */
     protected function makeBlueprint(string $content): EntryBlueprint

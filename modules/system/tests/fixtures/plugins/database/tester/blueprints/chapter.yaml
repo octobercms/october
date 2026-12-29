@@ -4,6 +4,7 @@ type: structure
 name: Chapter
 drafts: false
 multisite: sync
+baseIdentifier: true
 
 navigation:
     icon: ph ph-book-open

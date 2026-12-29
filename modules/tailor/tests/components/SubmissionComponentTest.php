@@ -576,9 +576,209 @@ class SubmissionComponentTest extends PluginTestCase
     }
 
     /**
+     * testSubmissionArrivesPending confirms submissions wait for moderation by default
+     */
+    public function testSubmissionArrivesPending()
+    {
+        $component = $this->makeComponent(wizard: false);
+        $this->setPostData(['name' => 'Jeff', 'email' => 'jeff@example.tld']);
+
+        $component->onFormSubmit();
+
+        $record = $this->findLastSubmission();
+        $this->assertFalse((bool) $record->is_enabled);
+        $this->assertEquals('pending', $record->status_code);
+    }
+
+    /**
+     * testAutoApproveSubmissionArrivesApproved confirms the autoApprove option skips moderation
+     */
+    public function testAutoApproveSubmissionArrivesApproved()
+    {
+        $component = $this->makeComponent(wizard: false, handle: 'UnitTest\Competition');
+        $this->setPostData(['name' => 'Jeff', 'is_enabled' => '0']);
+
+        $component->onFormSubmit();
+
+        $record = SubmissionRecord::inSection('UnitTest\Competition')->newQuery()->orderBy('id', 'desc')->first();
+        $this->assertTrue((bool) $record->is_enabled);
+        $this->assertEquals('approved', $record->status_code);
+    }
+
+    /**
+     * testAutoApproveWaitsForWizardToComplete confirms a partial submission is never approved before it completes
+     */
+    public function testAutoApproveWaitsForWizardToComplete()
+    {
+        $component = $this->makeComponent(handle: 'UnitTest\Competition');
+        $this->setPostData(['_form_step' => 'step1', 'name' => 'Jeff']);
+
+        $component->onFormStep();
+
+        $record = SubmissionRecord::inSection('UnitTest\Competition')->newQuery()->orderBy('id', 'desc')->first();
+        $this->assertEquals('partial', $record->status_code);
+        $this->assertFalse((bool) $record->is_enabled);
+
+        $this->setPostData(['name' => 'Jeff']);
+
+        $component->onFormSubmit();
+
+        $record = SubmissionRecord::inSection('UnitTest\Competition')->newQuery()->find($record->getKey());
+        $this->assertEquals('approved', $record->status_code);
+        $this->assertTrue((bool) $record->is_enabled);
+    }
+
+    /**
+     * testSpamSweepSkipsApprovedSubmissions confirms a moderator approval survives the spam sweep
+     */
+    public function testSpamSweepSkipsApprovedSubmissions()
+    {
+        $spam = $this->makeSubmissionFromIp('UnitTest\Contact', '10.0.0.1');
+        $pending = $this->makeSubmissionFromIp('UnitTest\Contact', '10.0.0.1');
+        $approved = $this->makeSubmissionFromIp('UnitTest\Contact', '10.0.0.1', true);
+
+        $spam->rejectOtherSpamSubmissions();
+
+        $query = SubmissionRecord::inSection('UnitTest\Contact')->newQuery();
+        $this->assertNull((clone $query)->find($pending->getKey()));
+        $this->assertNotNull((clone $query)->find($approved->getKey()));
+    }
+
+    /**
+     * testSpamSweepIncludesAutoApprovedSubmissions confirms automatic approval does not protect spam
+     */
+    public function testSpamSweepIncludesAutoApprovedSubmissions()
+    {
+        $spam = $this->makeSubmissionFromIp('UnitTest\Competition', '10.0.0.1');
+        $other = $this->makeSubmissionFromIp('UnitTest\Competition', '10.0.0.1');
+        $elsewhere = $this->makeSubmissionFromIp('UnitTest\Competition', '10.0.0.2');
+
+        $this->assertTrue((bool) $other->is_enabled);
+
+        $spam->rejectOtherSpamSubmissions();
+
+        $query = SubmissionRecord::inSection('UnitTest\Competition')->newQuery();
+        $this->assertNull((clone $query)->find($other->getKey()));
+        $this->assertNotNull((clone $query)->find($elsewhere->getKey()));
+    }
+
+    /**
+     * testNotifyEmailSendsToConfiguredAddresses confirms notifyEmail sends without an admin group
+     */
+    public function testNotifyEmailSendsToConfiguredAddresses()
+    {
+        $recipients = $this->captureMailRecipients();
+
+        $component = $this->makeComponent(wizard: false, handle: 'UnitTest\Competition');
+        $this->setPostData(['name' => 'Jeff']);
+
+        $component->onFormSubmit();
+
+        $this->assertEquals([['draws@example.tld']], $recipients->getArrayCopy());
+    }
+
+    /**
+     * testNoNotificationWithoutRecipients confirms nothing is sent when no recipients are configured
+     */
+    public function testNoNotificationWithoutRecipients()
+    {
+        $recipients = $this->captureMailRecipients();
+
+        $component = $this->makeComponent(wizard: false);
+        $this->setPostData(['name' => 'Jeff', 'email' => 'jeff@example.tld']);
+
+        $component->onFormSubmit();
+
+        $this->assertCount(0, $recipients);
+    }
+
+    /**
+     * testSubmitWithoutRedirectUpdatesInPlace confirms the default behavior keeps the visitor on the page
+     */
+    public function testSubmitWithoutRedirectUpdatesInPlace()
+    {
+        $component = $this->makeComponent(wizard: false);
+        $this->setPostData(['name' => 'Jeff', 'email' => 'jeff@example.tld']);
+
+        $this->assertNull($component->onFormSubmit());
+        $this->assertTrue($component->getController()->vars['formSubmitted']);
+        $this->assertNull(Session::get($component->formGetSubmittedSessionKey()));
+    }
+
+    /**
+     * testRedirectRestoresRecordOnTargetPage confirms the redirect page can display the submitted record
+     */
+    public function testRedirectRestoresRecordOnTargetPage()
+    {
+        $component = $this->makeComponent(wizard: false, properties: ['redirect' => 'index']);
+        $this->setPostData(['name' => 'Jeff', 'email' => 'jeff@example.tld']);
+
+        $response = $component->onFormSubmit();
+
+        $this->assertInstanceOf(\Illuminate\Http\RedirectResponse::class, $response);
+        $this->assertEquals(url('/'), $response->getTargetUrl());
+
+        $record = $this->findLastSubmission();
+        $this->assertEquals($record->getKey(), Session::get($component->formGetSubmittedSessionKey()));
+
+        // The target page restores the record for its own submission component
+        $target = $this->makeComponent(wizard: false);
+        $target->onRun();
+
+        $this->assertTrue($target->getController()->vars['formSubmitted']);
+        $this->assertEquals($record->getKey(), $target->getController()->vars['formModel']->getKey());
+        $this->assertEquals('Jeff', $target->getController()->vars['formModel']->name);
+    }
+
+    /**
+     * testRedirectFillsBaseIdentifierParam confirms the redirect page URL carries the record base identifier
+     */
+    public function testRedirectFillsBaseIdentifierParam()
+    {
+        $component = $this->makeComponent(wizard: false, properties: ['redirect' => 'submission-thanks']);
+        $this->setPostData(['name' => 'Jeff', 'email' => 'jeff@example.tld']);
+
+        $response = $component->onFormSubmit();
+
+        $record = $this->findLastSubmission();
+        $this->assertNotEmpty($record->baseid);
+        $this->assertEquals(url('/submission/thanks/'.$record->baseid), $response->getTargetUrl());
+    }
+
+    /**
+     * testRedirectRecordIsScopedToBlueprint confirms another blueprint never restores the record
+     */
+    public function testRedirectRecordIsScopedToBlueprint()
+    {
+        $component = $this->makeComponent(wizard: false, properties: ['redirect' => 'index']);
+        $this->setPostData(['name' => 'Jeff', 'email' => 'jeff@example.tld']);
+
+        $component->onFormSubmit();
+
+        $other = $this->makeComponent(wizard: false, handle: 'UnitTest\Competition');
+        $other->onRun();
+
+        $this->assertArrayNotHasKey('formModel', $other->getController()->vars);
+    }
+
+    /**
+     * testRedirectToUnknownPageUpdatesInPlace confirms a missing page never loses the submission
+     */
+    public function testRedirectToUnknownPageUpdatesInPlace()
+    {
+        $component = $this->makeComponent(wizard: false, properties: ['redirect' => 'missing-page']);
+        $this->setPostData(['name' => 'Jeff', 'email' => 'jeff@example.tld']);
+
+        $this->assertNull($component->onFormSubmit());
+        $this->assertTrue($component->getController()->vars['formSubmitted']);
+        $this->assertNotNull($this->findLastSubmission());
+        $this->assertNull(Session::get($component->formGetSubmittedSessionKey()));
+    }
+
+    /**
      * makeComponent builds a submission component wired to a CMS controller
      */
-    protected function makeComponent(bool $wizard = true, string $handle = 'UnitTest\Contact'): SubmissionComponent
+    protected function makeComponent(bool $wizard = true, string $handle = 'UnitTest\Contact', array $properties = []): SubmissionComponent
     {
         $theme = Theme::load('test');
         $controller = new Controller($theme);
@@ -588,7 +788,7 @@ class SubmissionComponentTest extends PluginTestCase
         $component = new SubmissionComponent($pageCode, [
             'handle' => $handle,
             'wizard' => $wizard,
-        ]);
+        ] + $properties);
 
         $component->name = $component->alias = 'submission';
         $component->init();
@@ -614,6 +814,42 @@ class SubmissionComponentTest extends PluginTestCase
         file_put_contents($path, 'Sample upload content');
 
         return new UploadedFile($path, $fileName, 'text/plain', null, true);
+    }
+
+    /**
+     * makeSubmissionFromIp saves a submission from a visitor IP address, optionally approved by a moderator
+     */
+    protected function makeSubmissionFromIp(string $handle, string $ip, bool $approve = false): SubmissionRecord
+    {
+        $record = SubmissionRecord::inSection($handle);
+        $record->name = 'Jeff';
+        $record->submitted_ip = $ip;
+        if ($handle === 'UnitTest\Contact') {
+            $record->email = 'jeff@example.tld';
+        }
+        $record->save();
+
+        if ($approve) {
+            $record->is_enabled = true;
+            $record->save();
+        }
+
+        return $record;
+    }
+
+    /**
+     * captureMailRecipients collects the recipient addresses of each mail sent, without sending it
+     */
+    protected function captureMailRecipients(): ArrayObject
+    {
+        $recipients = new ArrayObject;
+
+        Event::listen('mailer.prepareSend', function ($mailer, $view, $message) use ($recipients) {
+            $recipients[] = array_map(static fn ($address) => $address->getAddress(), $message->getTo());
+            return false;
+        });
+
+        return $recipients;
     }
 
     /**

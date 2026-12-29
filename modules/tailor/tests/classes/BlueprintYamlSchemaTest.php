@@ -106,6 +106,17 @@ class BlueprintYamlSchemaTest extends TestCase
     }
 
     /**
+     * testFieldIndexKey checks fields stored in their own column accept the index property as a boolean.
+     */
+    public function testFieldIndexKey()
+    {
+        $this->assertSame([], $this->validate(['type' => 'text', 'label' => 'Code', 'index' => true], 'TextField'));
+        $this->assertSame([], $this->validate(['type' => 'number', 'label' => 'Quantity', 'index' => false], 'NumberField'));
+
+        $this->assertNotEmpty($this->validate(['type' => 'text', 'label' => 'Code', 'index' => 'unique'], 'TextField'));
+    }
+
+    /**
      * validate returns the errors for the data checked against the blueprint schema, or one of its definitions.
      */
     protected function validate(array $data, ?string $definition = null): array

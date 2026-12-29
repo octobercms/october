@@ -63,6 +63,7 @@ class SectionComponent extends ComponentModuleBase
                     'slug' => 'Slug',
                     'fullslug' => 'Full Slug',
                     'id' => 'ID (Primary Key)',
+                    'baseid' => 'Base ID',
                 ]
             ],
             'value' => [
@@ -203,7 +204,7 @@ class SectionComponent extends ComponentModuleBase
      */
     protected function getEntryPointIdentifierKey(): string
     {
-        $validColumns = ['id', 'slug', 'fullslug'];
+        $validColumns = ['id', 'baseid', 'slug', 'fullslug'];
         $columnName = $this->property('identifier');
 
         return in_array($columnName, $validColumns) ? $columnName : 'slug';

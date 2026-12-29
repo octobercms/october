@@ -254,6 +254,10 @@
                 "hidden": {
                     "type": "boolean"
                 },
+                "index": {
+                    "description": "Adds a database index to the field column, for fields that are looked up by value.",
+                    "type": "boolean"
+                },
                 "label": {
                     "type": "string"
                 },
@@ -575,6 +579,10 @@
                     "type": "boolean"
                 },
                 "hidden": {
+                    "type": "boolean"
+                },
+                "index": {
+                    "description": "Adds a database index to the field column, for fields that are looked up by value.",
                     "type": "boolean"
                 },
                 "label": {
@@ -2123,6 +2131,10 @@
                 "hidden": {
                     "type": "boolean"
                 },
+                "index": {
+                    "description": "Adds a database index to the field column, for fields that are looked up by value.",
+                    "type": "boolean"
+                },
                 "label": {
                     "type": "string"
                 },
@@ -2498,6 +2510,10 @@
                 "hidden": {
                     "type": "boolean"
                 },
+                "index": {
+                    "description": "Adds a database index to the field column, for fields that are looked up by value.",
+                    "type": "boolean"
+                },
                 "label": {
                     "type": "string"
                 },
@@ -2748,6 +2764,10 @@
                     "type": "boolean"
                 },
                 "hidden": {
+                    "type": "boolean"
+                },
+                "index": {
+                    "description": "Adds a database index to the field column, for fields that are looked up by value.",
                     "type": "boolean"
                 },
                 "label": {
@@ -4488,6 +4508,10 @@
                 "hidden": {
                     "type": "boolean"
                 },
+                "index": {
+                    "description": "Adds a database index to the field column, for fields that are looked up by value.",
+                    "type": "boolean"
+                },
                 "label": {
                     "type": "string"
                 },
@@ -5314,6 +5338,10 @@
                     "type": "boolean"
                 },
                 "hidden": {
+                    "type": "boolean"
+                },
+                "index": {
+                    "description": "Adds a database index to the field column, for fields that are looked up by value.",
                     "type": "boolean"
                 },
                 "inlineOptions": {
@@ -7096,6 +7124,10 @@
                     "type": "boolean"
                 },
                 "hidden": {
+                    "type": "boolean"
+                },
+                "index": {
+                    "description": "Adds a database index to the field column, for fields that are looked up by value.",
                     "type": "boolean"
                 },
                 "label": {
@@ -11286,6 +11318,10 @@
                 "hidden": {
                     "type": "boolean"
                 },
+                "index": {
+                    "description": "Adds a database index to the field column, for fields that are looked up by value.",
+                    "type": "boolean"
+                },
                 "label": {
                     "type": "string"
                 },
@@ -11911,6 +11947,10 @@
         }
     },
     "properties": {
+        "baseIdentifier": {
+            "description": "Gives every record a random base identifier in the baseid attribute, used as a lookup key that cannot be guessed, defaults to false.",
+            "type": "boolean"
+        },
         "columns": {
             "additionalProperties": {
                 "$ref": "#/definitions/AnyColumn"
@@ -12050,6 +12090,24 @@
         },
         "submission": {
             "properties": {
+                "autoApprove": {
+                    "description": "Approve submissions as they arrive instead of holding them as pending for moderation, defaults to false.",
+                    "type": "boolean"
+                },
+                "notifyEmail": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "items": {
+                                "type": "string"
+                            },
+                            "type": "array"
+                        }
+                    ],
+                    "description": "Email address, or a list of addresses, to notify when a submission is received, eg: sales@example.com. Can be combined with notifyGroup."
+                },
                 "notifyGroup": {
                     "description": "Admin user group code to notify by email when a submission is received, eg: contact-team. Omit to disable notifications.",
                     "type": "string"
@@ -12066,8 +12124,12 @@
                     "description": "Days to keep rejected submissions before they are permanently deleted, defaults to 30. Use 0 to disable purging.",
                     "type": "integer"
                 },
+                "readOnly": {
+                    "description": "Keep the submitted values as they were received, records cannot be created or edited in the admin panel and can only be moderated, defaults to false.",
+                    "type": "boolean"
+                },
                 "spamSweepDays": {
-                    "description": "Lookback window in days for rejecting other pending submissions from the same IP address when marking spam, defaults to 30. Use 0 to disable the sweep.",
+                    "description": "Lookback window in days for rejecting other pending submissions from the same IP address when marking spam, including approved ones when autoApprove is enabled, defaults to 30. Use 0 to disable the sweep.",
                     "type": "integer"
                 },
                 "titleTemplate": {
