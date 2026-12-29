@@ -112,6 +112,7 @@
   "Component aliases are required and can contain only Latin symbols, digits, and underscores. The aliases should start with a Latin symbol.": "ラテン文字、数字、下線(_)で構成された、コンポーネントエイリアスが必要です。エイリアスはラテン文字で始まらなくてなりません。",
   "Unnamed": "名前なし",
   "No description provided": "説明なし",
+  "Insert Snippet": "スニペットを挿入",
   "No snippets found": "スニペットが見つかりませんでした",
   "Search...": "検索...",
   "Snippet with the requested code :code was not found in the theme.": "要求されたコード :code を含むスニペットがテーマ内に見つかりませんでした。",
@@ -137,5 +138,19 @@
   "Define a Snippet Partial": "スニペット部分を定義する",
   "Invalid drop-down option key: :key. Option keys can contain only digits, Latin letters and characters _ and -": "ドロップダウン オプション キーが無効です: :key。オプション キーには、数字、ラテン文字、_ および - のみを含めることができます。",
   "The description is displayed in the snippet list in the editor when a snippet is added.": "スニペットが追加されると、エディターのスニペット リストに説明が表示されます。",
-  "Details": "詳細"
+  "Details": "詳細",
+  "City": "都市",
+  "Country": "国",
+  "Page Path": "ページのパス",
+  "Referral Domain": "紹介ドメイン",
+  "Pageviews": "ページビュー",
+  "Unique Visitors": "ユニークビジター数",
+  "Traffic Information": "トラフィック情報",
+  "Website Status": "ウェブサイトのステータス",
+  "Website status information": "ウェブサイトのステータス情報",
+  "Manage status": "ステータスを管理",
+  "Maintenance": "メンテナンス",
+  "Online": "オンライン",
+  "Frontend Theme": "フロントエンドのテーマ",
+  "Empty Theme Log": "テーマログを空にする"
 }
