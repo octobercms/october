@@ -111,35 +111,13 @@ abstract class PluginTestCase extends TestCase
     }
 
     /**
-     * flushModelEventListeners for the models, which in October CMS use a static property
-     * to store their events, these will need to be targeted and reset ready for a new test
-     * cycle. Pivot models are an exception since they are internally managed.
+     * flushModelEventListeners resets the static record of models with booted events, shared by
+     * every model. The listeners belong to the event dispatcher, which is rebuilt with the
+     * application for each test.
      * @return void
      */
     protected function flushModelEventListeners()
     {
-        foreach (get_declared_classes() as $class) {
-            if ($class == \October\Rain\Database\Pivot::class) {
-                continue;
-            }
-
-            if (str_starts_with($class, 'Mockery_')) {
-                continue;
-            }
-
-            $reflectClass = new ReflectionClass($class);
-            if (
-                !$reflectClass->isInstantiable() ||
-                !$reflectClass->isSubclassOf(\October\Rain\Database\Model::class) ||
-                $reflectClass->isSubclassOf(\October\Rain\Database\Pivot::class) ||
-                $reflectClass->isSubclassOf(\PHPUnit\Framework\MockObject\MockObject::class)
-            ) {
-                continue;
-            }
-
-            $class::flushEventListeners();
-        }
-
         ActiveRecord::flushEventListeners();
     }
 

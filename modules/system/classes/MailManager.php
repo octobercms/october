@@ -88,7 +88,7 @@ class MailManager
             return $this->addContentToMailer($message, $view ?: $plain, $data, $plainOnly);
         }
         else {
-            return $this->addRawContentToMailer($message, $raw, $data, $plainOnly);
+            return $this->addRawContentToMailer($message, $raw, $data);
         }
     }
 

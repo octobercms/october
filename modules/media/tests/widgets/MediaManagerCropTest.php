@@ -1,5 +1,6 @@
 <?php
 
+use Media\Classes\MediaLibrary;
 use Media\Widgets\MediaManager;
 use Illuminate\Support\Facades\Storage;
 
@@ -57,6 +58,20 @@ class MediaManagerCropTest extends PluginTestCase
 
         $this->assertStringEndsWith('.jpg', $result['path']);
         $this->assertEquals([8, 6, IMAGETYPE_JPEG], array_slice($size, 0, 3));
+    }
+
+    /**
+     * testCropRefreshesFolderListing ensures a folder listing read before a crop shows the cropped image afterwards.
+     */
+    public function testCropRefreshesFolderListing()
+    {
+        Storage::disk('media')->put('photo.jpg', $this->makeJpeg(20, 20));
+        $this->assertEquals([], $this->listFolderFiles('/cropped-images'));
+        $cropSessionKey = $this->openCropSession('/photo.jpg');
+
+        $result = $this->cropImage($cropSessionKey, '/photo.jpg', ['x' => 2, 'y' => 2, 'w' => 8, 'h' => 6]);
+
+        $this->assertEquals([basename($result['path'])], $this->listFolderFiles('/cropped-images'));
     }
 
     /**
@@ -153,6 +168,14 @@ class MediaManagerCropTest extends PluginTestCase
         imagejpeg($image);
 
         return ob_get_clean();
+    }
+
+    /**
+     * listFolderFiles returns the names of the files the media library lists for a folder.
+     */
+    protected function listFolderFiles(string $folder): array
+    {
+        return array_map(fn ($item) => basename($item->path), MediaLibrary::instance()->listFolderContents($folder));
     }
 
     /**

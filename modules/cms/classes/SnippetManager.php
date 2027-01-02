@@ -1,6 +1,7 @@
 <?php namespace Cms\Classes;
 
 use App;
+use Str;
 use Event;
 use Cache;
 use Config;
@@ -144,7 +145,7 @@ class SnippetManager
         }
         else {
             // If the snippet is a component snippet, initialize it from the component
-            if (!class_exists($componentClass)) {
+            if (!$this->hasComponentSnippet($componentClass)) {
                 return null;
             }
 
@@ -153,6 +154,22 @@ class SnippetManager
 
             return $snippet;
         }
+    }
+
+    /**
+     * hasComponentSnippet checks if a component class is registered as a page snippet.
+     */
+    protected function hasComponentSnippet($componentClass): bool
+    {
+        $componentClass = Str::normalizeClassName($componentClass);
+
+        foreach ($this->listComponentSnippets() as $snippet) {
+            if (Str::normalizeClassName($snippet->getComponentClass()) === $componentClass) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

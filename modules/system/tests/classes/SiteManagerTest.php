@@ -131,4 +131,60 @@ class SiteManagerTest extends TestCase
         $this->assertTrue($site->isFallbackMatch);
         $this->assertTrue($site->is_prefixed);
     }
+
+    /**
+     * testResetRequestCacheClearsPerRequestState ensures the request state is cleared and the site list kept
+     */
+    public function testResetRequestCacheClearsPerRequestState()
+    {
+        $fixture = $this->makePrimarySiteFixture();
+
+        $manager = SiteManager::instance();
+        $this->setProtectedProperty($manager, 'sites', $fixture);
+        $this->setProtectedProperty($manager, 'editSiteCache', $fixture->first());
+        $this->setProtectedProperty($manager, 'siteContext', $fixture->first());
+        $this->setProtectedProperty($manager, 'globalContext', true);
+
+        $manager->resetRequestCache();
+
+        $this->assertNull($this->getProtectedProperty($manager, 'editSiteCache'));
+        $this->assertNull($this->getProtectedProperty($manager, 'siteContext'));
+        $this->assertFalse($manager->hasGlobalContext());
+        $this->assertSame($fixture, $this->getProtectedProperty($manager, 'sites'));
+    }
+
+    /**
+     * testResetCacheClearsEditSite ensures the cached edit site is not kept from the old site list
+     */
+    public function testResetCacheClearsEditSite()
+    {
+        $fixture = $this->makePrimarySiteFixture();
+
+        $manager = SiteManager::instance();
+        $this->setProtectedProperty($manager, 'sites', $fixture);
+        $this->setProtectedProperty($manager, 'editSiteCache', $fixture->first());
+
+        $manager->resetCache();
+
+        $this->assertNull($this->getProtectedProperty($manager, 'editSiteCache'));
+    }
+
+    /**
+     * makePrimarySiteFixture returns a site collection with only the primary site
+     */
+    protected function makePrimarySiteFixture(): SiteCollection
+    {
+        return Model::unguarded(function() {
+            return new SiteCollection([
+                new SiteDefinition([
+                    'id' => 1,
+                    'name' => 'Primary Site',
+                    'code' => 'primary',
+                    'is_primary' => true,
+                    'is_enabled' => true,
+                    'is_enabled_edit' => true,
+                ]),
+            ]);
+        });
+    }
 }

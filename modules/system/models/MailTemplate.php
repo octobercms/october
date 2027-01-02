@@ -136,11 +136,7 @@ class MailTemplate extends Model
             }
         }
 
-        if ($fileTemplates) {
-            $dbTemplates->merge($fileTemplates);
-        }
-
-        return $dbTemplates->all();
+        return array_merge($dbTemplates->all(), $fileTemplates);
     }
 
     /**

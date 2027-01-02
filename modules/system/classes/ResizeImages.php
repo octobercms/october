@@ -131,9 +131,11 @@ class ResizeImages
             throw new ApplicationException(__("The resizer file ':name' is not found.", ['name' => e($cacheKey)]));
         }
 
-        $this->processImage($cacheKey);
-
         $imageItem = (new static::$imageItemClass)->fromCacheInfo($cacheKey, $cacheInfo);
+
+        if (!$this->hasFile($imageItem)) {
+            $this->processImage($cacheKey);
+        }
 
         return Redirect::to($this->getPublicPath($imageItem));
     }

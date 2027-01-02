@@ -116,7 +116,11 @@ export const ControlBase = {
         },
 
         loadDynamicOptions: function loadDynamicOptions() {
-            var data = Object.assign({}, $.oc.vueUtils.getCleanObject(this.parentObj), $.oc.vueUtils.getCleanObject(this.obj));
+            var data = Object.assign(
+                {},
+                this.parentObj ? $.oc.vueUtils.getCleanObject(this.parentObj) : {},
+                this.obj ? $.oc.vueUtils.getCleanObject(this.obj) : {}
+            );
             if (typeof this.control.getDynamicOptionsExtraData === 'function') {
                 const extraData = this.control.getDynamicOptionsExtraData();
                 if (typeof extraData !== 'object') {

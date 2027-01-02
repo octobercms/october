@@ -225,9 +225,16 @@ class PageManager
                     $snippetAjax = $snippetAjaxMatches[1] === 'true' || $snippetAjaxMatches[1] === '1';
                 }
 
+                $snippet = self::findSnippet($theme, $snippetCode, $componentClass);
+
+                // The component class comes from the registered snippet, never from the markup
+                if ($componentClass !== null) {
+                    $componentClass = $snippet?->getComponentClass();
+                }
+
                 // Apply default values for properties not defined in the markup
                 // and normalize property code names.
-                $properties = self::preprocessPropertyValues($theme, $snippetCode, $componentClass, $properties);
+                $properties = self::preprocessPropertyValues($snippet, $properties);
                 $map[$snippetDeclaration] = [
                     'code' => $snippetCode,
                     'useAjax' => $snippetAjax,
@@ -241,13 +248,9 @@ class PageManager
     }
 
     /**
-     * preprocessPropertyValues applies default property values and fixes property names.
-     *
-     * As snippet properties are defined with data attributes, they are lower case, whereas
-     * real property names are case sensitive. This method finds original property names defined
-     * in snippet classes or partials and replaces property names defined in the static page markup.
+     * findSnippet returns the registered snippet for a declaration found in the markup.
      */
-    protected static function preprocessPropertyValues($theme, $snippetCode, $componentClass, $properties)
+    protected static function findSnippet($theme, $snippetCode, $componentClass)
     {
         $manager = SnippetManager::instance();
         $snippet = $manager->findByCodeOrComponent($theme, $snippetCode, $componentClass, true);
@@ -257,6 +260,18 @@ class PageManager
             $snippet = $manager->findByCodeOrComponent($theme, $snippetCode, $componentClass, false);
         }
 
+        return $snippet;
+    }
+
+    /**
+     * preprocessPropertyValues applies default property values and fixes property names.
+     *
+     * As snippet properties are defined with data attributes, they are lower case, whereas
+     * real property names are case sensitive. This method finds original property names defined
+     * in snippet classes or partials and replaces property names defined in the static page markup.
+     */
+    protected static function preprocessPropertyValues($snippet, $properties)
+    {
         // Cannot proceed
         if (!$snippet) {
             return [];

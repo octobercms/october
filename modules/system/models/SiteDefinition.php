@@ -212,7 +212,7 @@ class SiteDefinition extends Model
     {
         $hosts = [];
 
-        foreach ($this->allow_hosts as $info) {
+        foreach ((array) $this->allow_hosts as $info) {
             if (isset($info['hostname'])) {
                 $hosts[] = $info['hostname'];
             }
@@ -252,7 +252,15 @@ class SiteDefinition extends Model
             return $url === parse_url($this->app_url, PHP_URL_HOST);
         }
 
-        return str_starts_with($url, rtrim($this->app_url, '/'));
+        $baseUrl = rtrim((string) $this->app_url, '/');
+        if ($baseUrl === '' || !str_starts_with($url, $baseUrl)) {
+            return false;
+        }
+
+        // The base URL must end at a path or port, so example.com does not match example.com.au
+        $rest = substr($url, strlen($baseUrl));
+
+        return $rest === '' || $rest[0] === '/' || preg_match('{^:\d+(/|$)}', $rest) === 1;
     }
 
     /**
@@ -297,13 +305,28 @@ class SiteDefinition extends Model
     {
         // Convert *.host.tld to regex equivalent
         if (substr($hostPattern, 0, 2) === '*.') {
-            $hostPattern = '^(.+\.)?'.preg_quote(substr($hostPattern, 2)).'$';
+            $hostPattern = '^(.+\.)?'.$this->convertHostWildcards(substr($hostPattern, 2)).'$';
         }
         else {
-            $hostPattern = '^'.$hostPattern.'$';
+            $hostPattern = '^'.$this->convertHostWildcards($hostPattern).'$';
         }
 
         return sprintf('{%s}i', $hostPattern);
+    }
+
+    /**
+     * convertHostWildcards escapes a host pattern, where * matches one part of the hostname,
+     * or any number of parts at the end, such as example.* for example.co.uk
+     */
+    protected function convertHostWildcards(string $hostPattern): string
+    {
+        $pattern = str_replace('\*', '[^.]+', preg_quote($hostPattern, '{'));
+
+        if (str_ends_with($hostPattern, '.*')) {
+            $pattern .= '(\.[^.]+)*';
+        }
+
+        return $pattern;
     }
 
     /**
@@ -344,7 +367,11 @@ class SiteDefinition extends Model
         $url = ltrim($url, '/');
         $prefix = ltrim($this->route_prefix, '/');
 
-        if (substr($url, 0, strlen($prefix)) === $prefix) {
+        if ($url === $prefix) {
+            return '';
+        }
+
+        if (str_starts_with($url, $prefix.'/')) {
             $url = substr($url, strlen($prefix));
         }
 

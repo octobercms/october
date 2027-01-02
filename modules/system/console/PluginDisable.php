@@ -36,14 +36,14 @@ class PluginDisable extends Command
             return $this->output->error("Unable to find plugin '{$name}'");
         }
 
-        // Disable in filesystem
-        $manager->disablePlugin($name);
-
         // Disable user preference
         if ($plugin = PluginVersion::where('code', $name)->first()) {
             $plugin->is_disabled = true;
             $plugin->save();
         }
+
+        // Disable in filesystem
+        $manager->disablePlugin($name, true);
 
         $this->output->success("Plugin '{$name}' disabled");
     }

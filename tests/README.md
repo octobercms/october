@@ -71,17 +71,6 @@ The test class should extend the base class `PluginTestCase` and this is a speci
             // Boot all the plugins to test with dependencies of this plugin
             $pluginManager->bootAll(true);
         }
-
-        public function tearDown(): void
-        {
-            parent::tearDown();
-
-            // Get the plugin manager
-            $pluginManager = PluginManager::instance();
-
-            // Ensure that plugins are registered again for the next test
-            $pluginManager->unregisterAll();
-        }
     }
 
 #### Changing database engine for plugins tests

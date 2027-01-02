@@ -196,7 +196,7 @@ trait HasEditSite
 
         Cookie::queue(Cookie::forever('admin_site', $id));
 
-        $this->resetCache();
+        $this->editSiteCache = null;
 
         /**
          * @event system.site.setEditSite

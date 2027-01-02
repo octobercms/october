@@ -283,6 +283,109 @@ class MediaLibraryTest extends TestCase
     }
 
     /**
+     * testCopyFolderRejectsSelfAndDescendants ensures copyFolder refuses copying a folder into itself or a descendant.
+     * @dataProvider invalidCopyFolderPathsProvider
+     */
+    public function testCopyFolderRejectsSelfAndDescendants($originalPath, $newPath)
+    {
+        $disk = $this->createMock(FilesystemAdapter::class);
+        $disk->expects($this->never())->method('makeDirectory');
+
+        $instance = new MediaLibrary;
+        $this->setProtectedProperty($instance, 'storageDisk', $disk);
+
+        $this->expectException('ApplicationException');
+        $instance->copyFolder($originalPath, $newPath);
+    }
+
+    /**
+     * invalidCopyFolderPathsProvider supplies self, descendant, case-insensitive, and root copy targets.
+     */
+    public function invalidCopyFolderPathsProvider(): array
+    {
+        return [
+            'same path' => ['/photos', '/photos'],
+            'case-insensitive same path' => ['/Photos', '/photos'],
+            'direct descendant' => ['/photos', '/photos/sub'],
+            'case-insensitive descendant' => ['/Photos', '/photos/sub/deep'],
+            'root into root' => ['/', '/'],
+            'root into child' => ['/', '/backup'],
+        ];
+    }
+
+    /**
+     * testMoveFolderRejectsDescendants ensures moveFolder refuses moving a folder into a descendant or root into a child.
+     * @dataProvider invalidMoveFolderPathsProvider
+     */
+    public function testMoveFolderRejectsDescendants($originalPath, $newPath)
+    {
+        $disk = $this->createMock(FilesystemAdapter::class);
+        $disk->expects($this->never())->method('makeDirectory');
+
+        $instance = new MediaLibrary;
+        $this->setProtectedProperty($instance, 'storageDisk', $disk);
+
+        $this->expectException('ApplicationException');
+        $instance->moveFolder($originalPath, $newPath);
+    }
+
+    /**
+     * invalidMoveFolderPathsProvider supplies descendant, case-insensitive, and root move targets.
+     */
+    public function invalidMoveFolderPathsProvider(): array
+    {
+        return [
+            'direct descendant' => ['/photos', '/photos/sub'],
+            'case-insensitive descendant' => ['/Photos', '/photos/sub/deep'],
+            'root into child' => ['/', '/backup'],
+        ];
+    }
+
+    /**
+     * testMoveFileValidatesDestinationExtension ensures moveFile rejects a disallowed destination extension.
+     */
+    public function testMoveFileValidatesDestinationExtension()
+    {
+        $disk = $this->createMock(FilesystemAdapter::class);
+        $disk->expects($this->never())->method('move');
+
+        $instance = new MediaLibrary;
+        $this->setProtectedProperty($instance, 'storageDisk', $disk);
+
+        $this->expectException('ApplicationException');
+        $instance->moveFile('/document.txt', '/script.php');
+    }
+
+    /**
+     * testMoveFileKeepsExistingExtension ensures a file placed in the library by other means can change folder.
+     */
+    public function testMoveFileKeepsExistingExtension()
+    {
+        $disk = $this->createMock(FilesystemAdapter::class);
+        $disk->expects($this->exactly(2))->method('move')->willReturn(true);
+
+        $instance = new MediaLibrary;
+        $this->setProtectedProperty($instance, 'storageDisk', $disk);
+
+        $this->assertTrue($instance->moveFile('/design.psd', '/archive/design.psd'));
+        $this->assertTrue($instance->moveFile('/design.PSD', '/archive/design.psd'));
+    }
+
+    /**
+     * testMoveFileSamePathShortCircuitsBeforeExtensionCheck ensures moving a file onto itself succeeds without the extension check.
+     */
+    public function testMoveFileSamePathShortCircuitsBeforeExtensionCheck()
+    {
+        $disk = $this->createMock(FilesystemAdapter::class);
+        $disk->expects($this->never())->method('move');
+
+        $instance = new MediaLibrary;
+        $this->setProtectedProperty($instance, 'storageDisk', $disk);
+
+        $this->assertTrue($instance->moveFile('/legacy.php', '/legacy.php'));
+    }
+
+    /**
      * makeFixtureLibrary points the media disk at the test fixtures.
      */
     protected function makeFixtureLibrary(): MediaLibrary

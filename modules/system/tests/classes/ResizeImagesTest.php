@@ -1,6 +1,7 @@
 <?php
 
 use System\Classes\ResizeImages;
+use System\Classes\ResizeImageItem;
 
 /**
  * ResizeImagesTest covers the external image host validation that
@@ -217,6 +218,55 @@ class ResizeImagesTest extends TestCase
         $resizer->answers = $answers;
 
         return $resizer;
+    }
+
+    /**
+     * testGetContentsResizesOnlyMissingOrStaleFiles checks getContents skips resizing when the resized file is up to date.
+     */
+    public function testGetContentsResizesOnlyMissingOrStaleFiles()
+    {
+        Storage::fake('resources');
+
+        $resizer = new class extends ResizeImages {
+            public $processed = 0;
+
+            protected function processImage($cacheKey): void
+            {
+                $this->processed++;
+            }
+        };
+
+        $sourcePath = sys_get_temp_dir() . '/' . uniqid('resize') . '.jpg';
+        file_put_contents($sourcePath, 'source');
+
+        try {
+            $imageItem = (new ResizeImageItem)->fromObject($sourcePath);
+            $imageItem->toOptions([]);
+            $imageItem->toDimensions(100, 100);
+            $cacheKey = $imageItem->getCacheKey();
+            self::callProtectedMethod($resizer, 'putCache', [$cacheKey, $imageItem->getCacheInfo()]);
+
+            $resizedPath = $resizer->getStoragePath($imageItem);
+            Storage::disk('resources')->put($resizedPath, 'resized');
+
+            touch($sourcePath, time() - 100);
+            touch(Storage::disk('resources')->path($resizedPath), time());
+            clearstatcache();
+            $resizer->getContents($cacheKey);
+            $this->assertSame(0, $resizer->processed);
+
+            touch($sourcePath, time() + 100);
+            clearstatcache();
+            $resizer->getContents($cacheKey);
+            $this->assertSame(1, $resizer->processed);
+
+            Storage::disk('resources')->delete($resizedPath);
+            $resizer->getContents($cacheKey);
+            $this->assertSame(2, $resizer->processed);
+        }
+        finally {
+            @unlink($sourcePath);
+        }
     }
 
     /**

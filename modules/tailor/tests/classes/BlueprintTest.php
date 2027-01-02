@@ -18,9 +18,6 @@ class BlueprintTest extends TestCase
 
     public function testLoadBlueprints()
     {
-        $this->markTestSkipped('Needs refactor to isolate blueprint paths');
-        return;
-
         $blueprint = Blueprint::load('blog/posts.yaml');
 
         $this->assertInstanceOf(\Tailor\Classes\Blueprint\EntryBlueprint::class, $blueprint);
@@ -142,9 +139,6 @@ class BlueprintTest extends TestCase
 
     public function testAssignUuid()
     {
-        $this->markTestSkipped('Needs refactor to isolate blueprint paths');
-        return;
-
         $fixturesPath = base_path('modules/tailor/tests/fixtures/blueprints/blog/comments.stub');
         $tempBlueprint = base_path('modules/tailor/tests/fixtures/blueprints/blog/comments.yaml');
         @unlink($tempBlueprint);

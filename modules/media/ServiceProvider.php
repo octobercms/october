@@ -133,10 +133,12 @@ class ServiceProvider extends ModuleServiceProvider
     protected function registerGlobalInstance()
     {
         BackendController::extend(function($controller) {
-            if (BackendAuth::userHasAccess('media.library')) {
-                $manager = new MediaManager($controller, ['alias' => 'ocmediamanager']);
-                $manager->bindToController();
-            }
+            $controller->bindEvent('page.beforeDisplay', function() use ($controller) {
+                if (BackendAuth::userHasAccess('media.library')) {
+                    $manager = new MediaManager($controller, ['alias' => 'ocmediamanager']);
+                    $manager->bindToController();
+                }
+            });
         });
     }
 }

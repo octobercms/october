@@ -17,7 +17,7 @@ class ReportDataCache extends Model
     /**
      * @var string table associated with the model
      */
-    public $table = 'backend_report_data_cache';
+    public $table = 'dashboard_report_data_cache';
 
     /**
      * getRanges

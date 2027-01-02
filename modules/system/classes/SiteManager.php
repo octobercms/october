@@ -314,7 +314,19 @@ class SiteManager extends Extendable
     {
         $this->sites = null;
         $this->siteIdCache = [];
+        $this->editSiteCache = null;
         Manifest::forget(self::MANIFEST_SITES);
+    }
+
+    /**
+     * resetRequestCache clears the state kept for a single request, without
+     * invalidating the shared list of sites
+     */
+    public function resetRequestCache()
+    {
+        $this->editSiteCache = null;
+        $this->siteContext = null;
+        $this->globalContext = false;
     }
 
     /**

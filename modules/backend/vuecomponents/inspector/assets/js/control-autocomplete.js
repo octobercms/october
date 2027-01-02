@@ -31,10 +31,19 @@ export default {
         },
 
         onFocus: function onFocus() {
+            if (!this.$refs.autocomplete) {
+                return;
+            }
+
             this.$emit('focus', { target: this.$refs.autocomplete.$el });
         },
 
         onBlur: function onBlur() {
+            // Blur and change can fire after the Inspector removed the control
+            if (!this.$refs.autocomplete) {
+                return;
+            }
+
             this.$emit('blur', { target: this.$refs.autocomplete.$el });
         },
 
@@ -74,14 +83,26 @@ export default {
         },
 
         onInput: function onInput() {
+            if (!this.$refs.autocomplete) {
+                return;
+            }
+
             this.updateValue(this.$refs.autocomplete.value);
         },
 
         onChange: function onChange() {
+            if (!this.$refs.autocomplete) {
+                return;
+            }
+
             this.updateValue(this.$refs.autocomplete.value);
         },
 
         onUpdate: function onUpdate() {
+            if (!this.$refs.autocomplete) {
+                return;
+            }
+
             this.updateValue(this.$refs.autocomplete.value);
         },
 
@@ -91,10 +112,10 @@ export default {
 
             var keys = Object.keys(this.items);
             for (var i = 0; i < keys.length; i++) {
-                var key = keys[i].toLowerCase(),
-                    item = this.items[key].toLowerCase();
+                var key = keys[i],
+                    item = String(this.items[key]).toLowerCase();
 
-                if ($.oc.vueUtils.stringFuzzySearch(input, key)
+                if ($.oc.vueUtils.stringFuzzySearch(input, key.toLowerCase())
                     || $.oc.vueUtils.stringFuzzySearch(input, item)) {
                     result.push({
                         value: this.items[key],

@@ -228,7 +228,7 @@ export const DocumentComponentBase = {
                         this.errorLoadingDocument = 'Error connecting to the server.';
                     }
                     else {
-                        this.errorLoadingDocument = error.responseText;
+                        this.errorLoadingDocument = $.oc.editor.page.getAjaxErrorMessage(error) || error.responseText;
                     }
                 }
                 this.initializing = false;

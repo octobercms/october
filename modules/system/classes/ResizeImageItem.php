@@ -114,14 +114,22 @@ class ResizeImageItem extends ElementBase
      */
     public function fromCacheInfo($cacheKey, array $cacheInfo)
     {
+        $source = $cacheInfo['source'] ?? null;
+        $path = $cacheInfo['path'] ?? null;
+
         $this->cacheKey($cacheKey);
         $this->version($cacheInfo['version'] ?? null);
-        $this->source($cacheInfo['source'] ?? null);
-        $this->path($cacheInfo['path'] ?? null);
+        $this->source($source);
+        $this->path($path);
         $this->extension($cacheInfo['extension'] ?? null);
         $this->width($cacheInfo['width'] ?? 0);
         $this->height($cacheInfo['height'] ?? 0);
         $this->options((array) @json_decode(@base64_decode($cacheInfo['options']), true));
+
+        if ($source === 'local' && $path) {
+            $this->mtime(@filemtime($path) ?: null);
+        }
+
         return $this;
     }
 

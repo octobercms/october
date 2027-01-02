@@ -37,6 +37,28 @@ class MediaManagerAutoRenameTest extends PluginTestCase
     }
 
     /**
+     * testMoveItemsMovesEveryFile ensures a bulk move does not stop at a file type that cannot be uploaded.
+     */
+    public function testMoveItemsMovesEveryFile()
+    {
+        foreach (['a.jpg', 'b.psd', 'c.jpg'] as $name) {
+            Storage::disk('media')->put($name, 'content');
+        }
+        Storage::disk('media')->makeDirectory('archive');
+
+        $this->mergePostback([
+            'dest' => '/archive',
+            'originalPath' => '/',
+            'files' => ['/a.jpg', '/b.psd', '/c.jpg'],
+            'folders' => [],
+        ]);
+        $this->callHandler('onMoveItems');
+
+        $this->assertEquals(['archive/a.jpg', 'archive/b.psd', 'archive/c.jpg'], Storage::disk('media')->files('archive'));
+        $this->assertEquals([], Storage::disk('media')->files('/'));
+    }
+
+    /**
      * testCreateFolderSlugsName ensures a new folder name is slugged when auto rename is enabled.
      */
     public function testCreateFolderSlugsName()

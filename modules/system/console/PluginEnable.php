@@ -36,14 +36,14 @@ class PluginEnable extends Command
             return $this->output->error("Unable to find plugin '{$name}'");
         }
 
-        // Enable in filesystem
-        $manager->enablePlugin($name);
-
-       // Enable user preference
+        // Enable user preference
         if ($plugin = PluginVersion::where('code', $name)->first()) {
             $plugin->is_disabled = false;
             $plugin->save();
         }
+
+        // Enable in filesystem
+        $manager->enablePlugin($name, true);
 
         $this->output->success("Plugin '{$name}' enabled");
     }

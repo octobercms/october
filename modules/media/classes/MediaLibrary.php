@@ -8,6 +8,7 @@ use Cache;
 use Config;
 use System;
 use Storage;
+use File;
 use October\Rain\Filesystem\Definitions as FileDefinitions;
 use ApplicationException;
 
@@ -395,6 +396,11 @@ class MediaLibrary
             return true;
         }
 
+        // A file already in the library keeps its type when only the folder or name changes
+        if (Str::lower(File::extension($oldPath)) !== Str::lower(File::extension($newPath))) {
+            self::validateExtension($newPath);
+        }
+
         return $this->getStorageDisk()->move($oldPath, $newPath);
     }
 
@@ -406,6 +412,16 @@ class MediaLibrary
      */
     public function copyFolder($originalPath, $newPath)
     {
+        $originalPath = self::validatePath($originalPath);
+        $newPath = self::validatePath($newPath);
+
+        // A folder copied into itself would keep copying its own copies
+        $lowerOrig = rtrim(Str::lower($originalPath), '/');
+        $lowerNew = rtrim(Str::lower($newPath), '/');
+        if ($lowerNew === $lowerOrig || str_starts_with($lowerNew, $lowerOrig.'/')) {
+            throw new ApplicationException(Lang::get('system::lang.media.invalid_path', ['path' => $newPath]));
+        }
+
         $disk = $this->getStorageDisk();
 
         $copyDirectory = function ($srcPath, $destPath) use (&$copyDirectory, $disk) {
@@ -448,6 +464,13 @@ class MediaLibrary
         // A folder moved onto itself would be copied away, deleted and copied back
         if ($originalPath === $newPath) {
             return true;
+        }
+
+        // Prevent moving a folder into one of its own descendants
+        $lowerOrig = rtrim(Str::lower($originalPath), '/');
+        $lowerNew = rtrim(Str::lower($newPath), '/');
+        if (str_starts_with($lowerNew, $lowerOrig.'/')) {
+            throw new ApplicationException(Lang::get('system::lang.media.invalid_path', ['path' => $newPath]));
         }
 
         if (Str::lower($originalPath) !== Str::lower($newPath)) {

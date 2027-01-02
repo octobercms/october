@@ -99,6 +99,11 @@ class Dashboard extends Model
         $dashboard = self::applyOwner($owner)->where('code', $field)->first();
 
         if ($userPref = $this->fetchDashboardPreference($owner, $field)) {
+            if (!$dashboard) {
+                $dashboard = new static;
+                $dashboard->code = $field;
+            }
+
             $dashboard->definition = $userPref;
             $dashboard->is_personalized = true;
         }

@@ -84,6 +84,7 @@ class CmsObjectQueryTest extends TestCase
             "no-partial",
             "optional-full-php-tags",
             "optional-short-php-tags",
+            "submission-thanks",
             "throw-php",
             "vue-ajax-test",
             "vue-empty",

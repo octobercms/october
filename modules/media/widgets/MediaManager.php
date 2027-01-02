@@ -170,9 +170,16 @@ class MediaManager extends WidgetBase
             return;
         }
 
+        // The media manager requests three thumbnails at a time
         $result = [];
-        foreach ($batch as $thumbnailInfo) {
-            $result[] = $this->generateThumbnail($thumbnailInfo);
+        foreach (array_slice($batch, 0, 10) as $thumbnailInfo) {
+            if (!is_array($thumbnailInfo)) {
+                continue;
+            }
+
+            if ($generated = $this->generateThumbnail($thumbnailInfo)) {
+                $result[] = $generated;
+            }
         }
 
         return [
@@ -1271,6 +1278,25 @@ class MediaManager extends WidgetBase
     }
 
     /**
+     * findThumbnailParams returns the parameters for a thumbnail size the view modes render, or null for any other size.
+     */
+    protected function findThumbnailParams($width, $height): ?array
+    {
+        if (!is_scalar($width) || !is_scalar($height)) {
+            return null;
+        }
+
+        foreach ([self::VIEW_MODE_GRID, self::VIEW_MODE_LIST, self::VIEW_MODE_TILES] as $viewMode) {
+            $params = $this->getThumbnailParams($viewMode);
+            if ((string) $params['width'] === (string) $width && (string) $params['height'] === (string) $height) {
+                return $params;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * getThumbnailImagePath generates a thumbnail image path
      * @param array|null $thumbnailParams
      * @param string $itemPath
@@ -1407,28 +1433,32 @@ class MediaManager extends WidgetBase
         $markup = null;
 
         try {
-            $path = $thumbnailInfo['path'];
+            if (!is_string($thumbnailInfo['path'] ?? null)) {
+                throw new ApplicationException('Invalid input data');
+            }
+
+            $path = MediaLibrary::validatePath($thumbnailInfo['path']);
 
             if ($this->isVector($path)) {
                 $markup = $this->makePartial('thumbnail-image', [
                     'isError' => false,
-                    'imageUrl' => Url::to(Config::get('filesystems.disks.media.url') . $thumbnailInfo['path'])
+                    'imageUrl' => MediaLibrary::instance()->getPathUrl($path)
                 ]);
             }
             else {
                 // Get and validate input data
-                $width = $thumbnailInfo['width'];
-                $height = $thumbnailInfo['height'];
-                $lastModified = $thumbnailInfo['lastModified'];
+                $width = $thumbnailInfo['width'] ?? null;
+                $height = $thumbnailInfo['height'] ?? null;
+                $lastModified = $thumbnailInfo['lastModified'] ?? null;
 
-                if (!is_numeric($width) || !is_numeric($height) || !is_numeric($lastModified)) {
+                if (!is_numeric($lastModified)) {
                     throw new ApplicationException('Invalid input data');
                 }
 
+                // Only the sizes the view modes render are generated
+                $thumbnailParams ??= $this->findThumbnailParams($width, $height);
                 if (!$thumbnailParams) {
-                    $thumbnailParams = $this->getThumbnailParams();
-                    $thumbnailParams['width'] = $width;
-                    $thumbnailParams['height'] = $height;
+                    throw new ApplicationException('Invalid input data');
                 }
 
                 $thumbnailPath = $this->getThumbnailImagePath($thumbnailParams, $path, $lastModified);
@@ -1468,7 +1498,7 @@ class MediaManager extends WidgetBase
             traceLog($ex->getMessage());
         }
 
-        if ($markup && ($id = $thumbnailInfo['id'])) {
+        if ($markup && ($id = $thumbnailInfo['id'] ?? null)) {
             return [
                 'id' => $id,
                 'markup' => $markup
@@ -1675,10 +1705,12 @@ class MediaManager extends WidgetBase
             }
 
             // Write file to disk
-            MediaLibrary::instance()->put(
+            $library = MediaLibrary::instance();
+            $library->put(
                 $filePath,
                 $contents
             );
+            $library->resetCache();
 
             /**
              * @event media.file.upload
@@ -2069,6 +2101,7 @@ class MediaManager extends WidgetBase
 
         $library = MediaLibrary::instance();
         $library->putFile($targetPath, $targetTmpPath);
+        $library->resetCache();
 
         return [
             'publicUrl' => $library->getPathUrl($targetPath),

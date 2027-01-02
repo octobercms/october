@@ -577,6 +577,7 @@ class ServiceProvider extends ModuleServiceProvider
             \System\Behaviors\SettingsModel::clearInternalCache();
             \System\Models\SettingModel::clearInternalCache();
             \System\Models\Parameter::clearInternalCache();
+            \System\Classes\SiteManager::instance()->resetRequestCache();
             \October\Rain\Auth\Manager::forgetInstance();
             \Backend\Classes\AuthManager::forgetInstance();
         });
